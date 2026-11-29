@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-    <!-- Keluarga Pohon Teduh 6.13.39 — Pregnancy Medical Precision & Auto Gestation -->
+    <!-- Keluarga Pohon Teduh 6.13.40 — Fetal Growth Reference Curves -->
 <html lang="id">
 <head>
     <!-- Firebase App (Core) & Realtime Database SDK -->
@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="application-version" content="6.13.39">
+    <meta name="application-version" content="6.13.40">
     <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1CYC2fUamhaVstC_ieZzuTZSJ6s3Ibh1c">
     <title>Keluarga Pohon Teduh - Baby &amp; Household Planner</title>
     <!-- Tailwind CSS CDN: dark variants follow the in-app theme toggle -->
@@ -576,7 +576,7 @@
             #header-actions > label { padding-left: 0.55rem; padding-right: 0.55rem; }
         }
 
-        /* 6.13.39 — Pregnancy Medical: readable cards, precise chart controls and responsive form */
+        /* 6.13.40 — Fetal reference bands, source-aware chart modes and responsive visualization */
         #preg-med-panel-growth .medical-indicator-btn { min-height: 42px; border: 1px solid #cbd5e1; border-radius: .75rem; padding: .55rem .8rem; font-size: .75rem; font-weight: 700; color: #475569; background: #f8fafc; transition: .15s ease; }
         #preg-med-panel-growth .medical-indicator-btn[aria-pressed="true"] { color: #fff; background: #0284c7; border-color: #0284c7; box-shadow: 0 3px 9px rgba(2,132,199,.16); }
         #preg-med-panel-growth .medical-indicator-btn:focus-visible { outline: 3px solid rgba(14,165,233,.35); outline-offset: 2px; }
@@ -589,6 +589,22 @@
         body.dark-mode #preg-med-panel-growth .medical-indicator-btn[aria-pressed="true"] { background:#0369a1; border-color:#0284c7; color:#fff; }
         body.dark-mode #modal-medical-record .medical-field-label { color:#e2e8f0; }
         body.dark-mode #medical-chart-empty { background:rgba(15,23,42,.88) !important; color:#94a3b8 !important; }
+        #preg-med-panel-growth .medical-growth-mode-btn { min-height:40px; border:1px solid #cbd5e1; border-radius:.75rem; padding:.5rem .85rem; font-size:.75rem; font-weight:700; color:#475569; background:#f8fafc; transition:.15s ease; }
+        #preg-med-panel-growth .medical-growth-mode-btn[aria-pressed="true"] { color:#fff; background:#0f766e; border-color:#0f766e; }
+        #preg-med-panel-growth .medical-growth-mode-btn:focus-visible { outline:3px solid rgba(13,148,136,.3); outline-offset:2px; }
+        .medical-growth-mini-card { min-width:0; overflow:hidden; }
+        .medical-growth-legend { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem .85rem; font-size:10px; color:#64748b; }
+        .medical-growth-legend span { display:inline-flex; align-items:center; gap:.3rem; }
+        .medical-growth-legend .legend-dot { width:8px; height:8px; border-radius:999px; background:#0284c7; display:inline-block; }
+        .medical-growth-legend .legend-line { width:15px; border-top:2px dashed #64748b; display:inline-block; }
+        .medical-growth-legend .legend-band { width:15px; height:9px; border:1px solid rgba(13,148,136,.35); background:rgba(13,148,136,.14); border-radius:3px; display:inline-block; }
+        body.dark-mode #preg-med-panel-growth .medical-growth-mode-btn { background:#0f172a; border-color:#475569; color:#cbd5e1; }
+        body.dark-mode #preg-med-panel-growth .medical-growth-mode-btn[aria-pressed="true"] { background:#0f766e; border-color:#0f766e; color:#fff; }
+        body.dark-mode .medical-growth-legend { color:#94a3b8; }
+        @media (max-width:639px) {
+            #preg-med-panel-growth .medical-growth-mode-btn { min-height:44px; }
+            .medical-growth-mini-card .medical-growth-mini-chart { height:205px !important; }
+        }
         @media (max-width: 639px) {
             #preg-med-panel-growth .medical-indicator-btn { min-height:44px; padding:.55rem .35rem; font-size:.72rem; }
             #modal-medical-record > div { padding:1rem !important; border-radius:1.25rem !important; }
@@ -4166,31 +4182,79 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                     </div>
                 </div>
 
-                <!-- GRAFIK PERTUMBUHAN JANIN — 6.13.39 -->
+                <!-- GRAFIK PERTUMBUHAN JANIN — 6.13.40: REFERENSI WHO + INTERGROWTH -->
                 <div id="preg-med-panel-growth" class="preg-med-panel bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-slate-100 space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-100 pb-3">
+                    <div class="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-3 border-b border-slate-100 pb-3">
                         <div class="min-w-0">
                             <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
                                 <i class="fa-solid fa-chart-line text-sky-600"></i> Kurva Pertumbuhan Janin
                             </h3>
-                            <p id="medical-growth-description" class="text-xs text-slate-500 mt-1">Pilih satu indikator agar skala dan angka pengukuran lebih mudah dibaca.</p>
+                            <p id="medical-growth-description" class="text-xs text-slate-500 mt-1">Bandingkan hasil USG dengan rentang referensi berdasarkan usia kehamilan.</p>
                         </div>
-                        <div class="grid grid-cols-3 gap-1.5 sm:min-w-[240px]" role="group" aria-label="Pilih indikator grafik pertumbuhan janin">
-                            <button type="button" class="medical-indicator-btn" data-medical-indicator="bbj" aria-pressed="true" onclick="setMedicalGrowthIndicator('bbj')">BBJ (gr)</button>
-                            <button type="button" class="medical-indicator-btn" data-medical-indicator="crl" aria-pressed="false" onclick="setMedicalGrowthIndicator('crl')">CRL (cm)</button>
-                            <button type="button" class="medical-indicator-btn" data-medical-indicator="fl" aria-pressed="false" onclick="setMedicalGrowthIndicator('fl')">FL (cm)</button>
-                        </div>
-                    </div>
-                    <div id="medical-growth-summary" class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span class="text-slate-500">Belum ada titik pengukuran.</span>
-                    </div>
-                    <div class="w-full h-64 sm:h-80 relative">
-                        <canvas id="medicalGrowthChart" aria-label="Grafik pengukuran pertumbuhan janin"></canvas>
-                        <div id="medical-chart-empty" class="hidden absolute inset-0 flex justify-center items-center text-slate-400 italic text-xs bg-white/80 backdrop-blur-sm z-10 rounded-xl px-5 text-center">
-                            Belum ada data untuk indikator ini.
+                        <div class="flex flex-col sm:flex-row gap-2 sm:items-center xl:justify-end">
+                            <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Mode tampilan grafik">
+                                <button type="button" class="medical-growth-mode-btn" data-medical-mode="focus" aria-pressed="true" onclick="setMedicalGrowthMode('focus')">Fokus</button>
+                                <button type="button" class="medical-growth-mode-btn" data-medical-mode="all" aria-pressed="false" onclick="setMedicalGrowthMode('all')">Semua Indikator</button>
+                            </div>
+                            <div id="medical-growth-indicator-controls" class="grid grid-cols-3 gap-1.5 sm:min-w-[240px]" role="group" aria-label="Pilih indikator grafik pertumbuhan janin">
+                                <button type="button" class="medical-indicator-btn" data-medical-indicator="bbj" aria-pressed="true" onclick="setMedicalGrowthIndicator('bbj')">BBJ (gr)</button>
+                                <button type="button" class="medical-indicator-btn" data-medical-indicator="crl" aria-pressed="false" onclick="setMedicalGrowthIndicator('crl')">CRL (cm)</button>
+                                <button type="button" class="medical-indicator-btn" data-medical-indicator="fl" aria-pressed="false" onclick="setMedicalGrowthIndicator('fl')">FL (cm)</button>
+                            </div>
                         </div>
                     </div>
-                    <p class="text-[10px] leading-relaxed text-slate-400"><i class="fa-solid fa-circle-info mr-1"></i>Grafik menghubungkan hasil pemeriksaan yang dicatat keluarga berdasarkan usia kehamilan. Grafik ini bukan kurva standar, penilaian normalitas, atau diagnosis medis.</p>
+
+                    <div id="medical-growth-focus-view" class="space-y-3">
+                        <div id="medical-growth-summary" class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-500">Belum ada titik pengukuran.</span>
+                        </div>
+                        <div class="medical-growth-legend">
+                            <span><i class="legend-dot"></i> Hasil pemeriksaan</span>
+                            <span><i class="legend-line"></i> Median P50</span>
+                            <span><i class="legend-band"></i> Rentang referensi</span>
+                        </div>
+                        <div class="w-full h-64 sm:h-80 relative">
+                            <canvas id="medicalGrowthChart" aria-label="Grafik pertumbuhan janin dengan rentang referensi"></canvas>
+                            <div id="medical-chart-empty" class="hidden absolute inset-0 flex justify-center items-center text-slate-400 italic text-xs bg-white/80 backdrop-blur-sm z-10 rounded-xl px-5 text-center">
+                                Belum ada data untuk indikator ini.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="medical-growth-all-view" class="hidden space-y-3">
+                        <div class="medical-growth-legend">
+                            <span><i class="legend-dot"></i> Hasil pemeriksaan</span>
+                            <span><i class="legend-line"></i> Median P50</span>
+                            <span><i class="legend-band"></i> Rentang referensi</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" id="medical-growth-all-grid">
+                            <article class="medical-growth-mini-card rounded-2xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-2"><div><h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">BBJ / EFW</h4><p class="text-[10px] text-slate-500">Berat janin · gram</p></div><span class="text-[10px] text-teal-700 dark:text-teal-300 font-bold">WHO 2017</span></div>
+                                <div id="medical-growth-bbj-summary" class="text-[10px] text-slate-500 min-h-[28px]"></div>
+                                <div class="medical-growth-mini-chart relative h-56"><canvas id="medicalGrowthChartBbj" aria-label="Kurva BBJ dengan referensi WHO"></canvas><div id="medical-growth-bbj-empty" class="hidden absolute inset-0 rounded-xl bg-white/85 dark:bg-slate-900/90 flex items-center justify-center text-center text-xs text-slate-400 p-3">Belum ada data BBJ.</div></div>
+                            </article>
+                            <article class="medical-growth-mini-card rounded-2xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-2"><div><h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">CRL</h4><p class="text-[10px] text-slate-500">Panjang kepala-bokong · cm</p></div><span class="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">INTERGROWTH</span></div>
+                                <div id="medical-growth-crl-summary" class="text-[10px] text-slate-500 min-h-[28px]"></div>
+                                <div class="medical-growth-mini-chart relative h-56"><canvas id="medicalGrowthChartCrl" aria-label="Kurva CRL dengan referensi INTERGROWTH"></canvas><div id="medical-growth-crl-empty" class="hidden absolute inset-0 rounded-xl bg-white/85 dark:bg-slate-900/90 flex items-center justify-center text-center text-xs text-slate-400 p-3">Belum ada data CRL.</div></div>
+                            </article>
+                            <article class="medical-growth-mini-card rounded-2xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
+                                <div class="flex items-center justify-between gap-2"><div><h4 class="font-extrabold text-sm text-slate-800 dark:text-slate-100">FL</h4><p class="text-[10px] text-slate-500">Panjang tulang paha · cm</p></div><span class="text-[10px] text-teal-700 dark:text-teal-300 font-bold">WHO 2017</span></div>
+                                <div id="medical-growth-fl-summary" class="text-[10px] text-slate-500 min-h-[28px]"></div>
+                                <div class="medical-growth-mini-chart relative h-56"><canvas id="medicalGrowthChartFl" aria-label="Kurva FL dengan referensi WHO"></canvas><div id="medical-growth-fl-empty" class="hidden absolute inset-0 rounded-xl bg-white/85 dark:bg-slate-900/90 flex items-center justify-center text-center text-xs text-slate-400 p-3">Belum ada data FL.</div></div>
+                            </article>
+                        </div>
+                    </div>
+
+                    <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 p-3 space-y-1">
+                        <p class="text-[10px] leading-relaxed text-slate-600 dark:text-slate-300"><strong>Referensi:</strong> BBJ/EFW dan FL memakai WHO Fetal Growth Charts 2017 (Kiserud et al.; koefisien global, P2,5–P97,5, 14+0–40+0 minggu). CRL memakai INTERGROWTH-21st (Papageorghiou et al.; P3–P97, 8+2–15+0 minggu). Nilai di luar cakupan sumber tetap ditampilkan sebagai hasil pemeriksaan, tanpa pita pembanding.</p>
+                        <p class="text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">Area berwarna menunjukkan rentang referensi populasi, bukan batas diagnosis. Persentil ujung perlu dibaca hati-hati; posisi di luar rentang tidak dengan sendirinya berarti gangguan pertumbuhan dan perlu dinilai bersama pemeriksaan serial serta penilaian dokter/bidan.</p>
+                        <div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold">
+                            <a href="https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002220" target="_blank" rel="noopener noreferrer" class="text-sky-700 dark:text-sky-300 underline">WHO Fetal Growth Charts 2017</a>
+                            <a href="https://github.com/jcarvalho45/whoFetalGrowth" target="_blank" rel="noopener noreferrer" class="text-sky-700 dark:text-sky-300 underline">Koefisien WHO dari penulis</a>
+                            <a href="https://intergrowth21.com/sites/default/files/2023-01/03_fetal_size_zn9jyim.pdf" target="_blank" rel="noopener noreferrer" class="text-sky-700 dark:text-sky-300 underline">Tabel CRL INTERGROWTH-21st</a>
+                        </div>
+                    </div>
                 </div>
                 
                 <!-- CATATAN DOKTER & KONTROL ROUTINE -->
@@ -6925,8 +6989,9 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
 
         // CHART INSTANCE
         let budgetPieChartInstance = null;
-        let medicalGrowthChartInstance = null;
-        let medicalGrowthIndicator = 'bbj'; // 6.13.39: one precise indicator per chart
+        let medicalGrowthCharts = {};
+        let medicalGrowthIndicator = 'bbj';
+        let medicalGrowthMode = 'focus'; // focus = satu grafik besar; all = tiga grafik sekaligus
 
         // CONTRACTION TIMER VARS
         let contractionStartTime = null;
@@ -8539,7 +8604,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             }
             if (section === 'growth') {
                 renderMedicalChart();
-                setTimeout(() => { if (medicalGrowthChartInstance) medicalGrowthChartInstance.resize(); }, 250);
+                setTimeout(() => { Object.values(medicalGrowthCharts).forEach(chart => { if (chart) chart.resize(); }); }, 250);
             }
         }
 
@@ -8707,7 +8772,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             saveToLocalStorage();
         }
 
-        // MEDICAL RECORDS & USG VAULT — 6.13.39
+        // MEDICAL RECORDS & USG VAULT — 6.13.39 (retained in 6.13.40)
         function medicalFormatDate(dateKey) {
             const date = parseLocalDateValue(dateKey);
             if (!dateKey || Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia';
@@ -9007,153 +9072,296 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             return n;
         }
 
+        // 6.13.40 — Source-backed fetal growth references.
+        // WHO global quantile coefficients: Kiserud et al., PLOS Medicine 2017.
+        // Formula: measure = exp(b0 + b1*GA + b2*GA^2 + b3*GA^3 + b4*GA^4), GA in decimal weeks.
+        // EFW result in grams; FL result in millimeters (converted to cm for display).
+        const WHO_FETAL_REFERENCE = {
+            bbj: {
+                source:'WHO Fetal Growth Charts 2017', sourceShort:'WHO 2017', startDay:14*7, endDay:40*7,
+                unit:'gram', decimals:0, scale:1, lowLabel:'P2,5', medianLabel:'P50', highLabel:'P97,5',
+                coefficients:{
+                    low:[-0.230518383014592,0.400511116318458,-0.00617993235833267,0.0000316595762972649,0],
+                    median:[0.157310086966445,0.383067935520509,-0.00554046846639963,0.000024657006280598,0],
+                    high:[0.408170594889372,0.381068214664342,-0.00550913922783532,0.0000246713147783532,0]
+                }
+            },
+            fl: {
+                source:'WHO Fetal Growth Charts 2017', sourceShort:'WHO 2017', startDay:14*7, endDay:40*7,
+                unit:'cm', decimals:2, scale:0.1, lowLabel:'P2,5', medianLabel:'P50', highLabel:'P97,5',
+                coefficients:{
+                    low:[-7.27187176976836,1.28298928826162,-0.0580601892487905,0.00121314319801879,-0.00000960171505470123],
+                    median:[-5.54922620776446,1.09559990166124,-0.0501310925949098,0.0010678072569586,-0.00000863970606288493],
+                    high:[-3.64483930811801,0.857028131514986,-0.0384005685481303,0.000812062784461527,-0.00000655932416998498]
+                }
+            }
+        };
+
+        // INTERGROWTH-21st CRL table: exact daily values from 8+2 to 15+0 weeks.
+        // Columns are P3, P50 and P97; original values in millimeters.
+        const INTERGROWTH_CRL_DAILY_MM = [[8.1,14.6,21.2],[9.3,16.1,22.8],[10.6,17.5,24.5],[11.9,19.0,26.1],[13.1,20.5,27.8],[14.4,21.9,29.4],[15.8,23.4,31.1],[17.1,24.9,32.8],[18.4,26.5,34.5],[19.7,28.0,36.2],[21.1,29.5,38.0],[22.5,31.1,39.7],[23.8,32.6,41.4],[25.2,34.2,43.2],[26.6,35.8,45.0],[28.0,37.4,46.7],[29.4,39.0,48.5],[30.9,40.6,50.3],[32.3,42.2,52.1],[33.8,43.8,53.9],[35.2,45.5,55.8],[36.7,47.1,57.6],[38.2,48.8,59.5],[39.7,50.5,61.3],[41.2,52.2,63.2],[42.7,53.9,65.1],[44.2,55.6,67.0],[45.7,57.3,68.9],[47.3,59.0,70.8],[48.8,60.8,72.7],[50.4,62.5,74.7],[52.0,64.3,76.6],[53.6,66.1,78.6],[55.2,67.8,80.5],[56.8,69.6,82.5],[58.4,71.4,84.5],[60.0,73.3,86.5],[61.7,75.1,88.5],[63.3,76.9,90.5],[65.0,78.8,92.6],[66.7,80.6,94.6],[68.3,82.5,96.7],[70.0,84.4,98.7],[71.7,86.3,100.8],[73.5,88.2,102.9],[75.2,90.1,105.0],[76.9,92.0,107.1],[78.7,93.9,109.2]];
+        const INTERGROWTH_CRL_START_DAY = 8*7 + 2;
+        const INTERGROWTH_CRL_END_DAY = 15*7;
+
+        function whoFetalCentileValue(coefficients, gestationDays, scale) {
+            const gaWeeks = Number(gestationDays) / 7;
+            const [b0,b1,b2,b3,b4] = coefficients;
+            const logValue = b0 + b1*gaWeeks + b2*gaWeeks*gaWeeks + b3*Math.pow(gaWeeks,3) + b4*Math.pow(gaWeeks,4);
+            const value = Math.exp(logValue) * (scale || 1);
+            return Number.isFinite(value) ? value : null;
+        }
+
+        function getMedicalGrowthReference(indicator, gestationDays) {
+            const days = Number(gestationDays);
+            if (!Number.isFinite(days)) return null;
+            if (indicator === 'crl') {
+                const roundedDay = Math.round(days);
+                if (Math.abs(days-roundedDay) > 0.01 || roundedDay < INTERGROWTH_CRL_START_DAY || roundedDay > INTERGROWTH_CRL_END_DAY) return null;
+                const row = INTERGROWTH_CRL_DAILY_MM[roundedDay-INTERGROWTH_CRL_START_DAY];
+                if (!row) return null;
+                return { lower:row[0]/10, median:row[1]/10, upper:row[2]/10, source:'INTERGROWTH-21st', sourceShort:'INTERGROWTH', lowLabel:'P3', medianLabel:'P50', highLabel:'P97', unit:'cm' };
+            }
+            const config = WHO_FETAL_REFERENCE[indicator];
+            if (!config || days < config.startDay || days > config.endDay) return null;
+            const c = config.coefficients;
+            return {
+                lower:whoFetalCentileValue(c.low,days,config.scale),
+                median:whoFetalCentileValue(c.median,days,config.scale),
+                upper:whoFetalCentileValue(c.high,days,config.scale),
+                source:config.source, sourceShort:config.sourceShort,
+                lowLabel:config.lowLabel, medianLabel:config.medianLabel, highLabel:config.highLabel, unit:config.unit
+            };
+        }
+
+        function getMedicalGrowthConfig(indicator) {
+            return ({
+                bbj:{label:'Berat Badan Janin (BBJ / EFW)',short:'BBJ',unit:'gram',color:'#0284c7',decimals:0,reference:'WHO 2017'},
+                crl:{label:'Crown-Rump Length (CRL)',short:'CRL',unit:'cm',color:'#059669',decimals:2,reference:'INTERGROWTH-21st'},
+                fl:{label:'Femur Length (FL)',short:'FL',unit:'cm',color:'#d97706',decimals:2,reference:'WHO 2017'}
+            })[indicator];
+        }
+
+        function getMedicalReferenceDescription(indicator) {
+            return indicator === 'crl' ? 'INTERGROWTH-21st · P3–P97 · 8+2 sampai 15+0 minggu' : 'WHO 2017 · P2,5–P97,5 · 14+0 sampai 40+0 minggu';
+        }
+
+        function classifyMedicalGrowthPoint(indicator, gestationDays, value) {
+            const reference = getMedicalGrowthReference(indicator,gestationDays);
+            if (!reference) return { label:'Di luar cakupan referensi', kind:'unavailable', reference:null };
+            if (value < reference.lower) return { label:`Di bawah ${reference.lowLabel}`, kind:'below', reference };
+            if (value > reference.upper) return { label:`Di atas ${reference.highLabel}`, kind:'above', reference };
+            return { label:`Dalam rentang ${reference.lowLabel}–${reference.highLabel}`, kind:'within', reference };
+        }
+
         function setMedicalGrowthIndicator(indicator) {
             if (!['bbj','crl','fl'].includes(indicator)) return;
             medicalGrowthIndicator = indicator;
             document.querySelectorAll('[data-medical-indicator]').forEach(button => {
                 button.setAttribute('aria-pressed', String(button.dataset.medicalIndicator === indicator));
             });
-            if (typeof renderMedicalChart === 'function') renderMedicalChart();
+            if (medicalGrowthMode === 'focus' && typeof renderMedicalChart === 'function') renderMedicalChart();
         }
 
-        function renderMedicalChart() {
-            if (!isUiSectionVisible('sec-medis')) return;
-            const canvas = document.getElementById('medicalGrowthChart');
-            const emptyState = document.getElementById('medical-chart-empty');
-            const summary = document.getElementById('medical-growth-summary');
-            const description = document.getElementById('medical-growth-description');
-            if (!canvas) return;
+        function setMedicalGrowthMode(mode) {
+            if (!['focus','all'].includes(mode)) return;
+            medicalGrowthMode = mode;
+            document.querySelectorAll('[data-medical-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.medicalMode === mode)));
+            const focusView = document.getElementById('medical-growth-focus-view');
+            const allView = document.getElementById('medical-growth-all-view');
+            const indicatorControls = document.getElementById('medical-growth-indicator-controls');
+            if (focusView) focusView.classList.toggle('hidden', mode !== 'focus');
+            if (allView) allView.classList.toggle('hidden', mode !== 'all');
+            if (indicatorControls) indicatorControls.classList.toggle('hidden', mode !== 'focus');
+            renderMedicalChart();
+            setTimeout(() => Object.values(medicalGrowthCharts).forEach(chart => { if (chart) chart.resize(); }), 120);
+        }
 
-            const indicator = ['bbj','crl','fl'].includes(medicalGrowthIndicator) ? medicalGrowthIndicator : 'bbj';
-            const config = {
-                bbj: { label:'Berat Badan Janin (BBJ)', short:'BBJ', unit:'gram', color:'#0284c7', decimals:0 },
-                crl: { label:'Crown-Rump Length (CRL)', short:'CRL', unit:'cm', color:'#059669', decimals:2 },
-                fl: { label:'Femur Length (FL)', short:'FL', unit:'cm', color:'#d97706', decimals:2 }
-            }[indicator];
+        function destroyMedicalGrowthChart(key) {
+            if (medicalGrowthCharts[key]) {
+                medicalGrowthCharts[key].destroy();
+                delete medicalGrowthCharts[key];
+            }
+        }
+
+        function destroyInactiveMedicalGrowthCharts(activeKeys) {
+            Object.keys(medicalGrowthCharts).forEach(key => {
+                if (!activeKeys.includes(key)) destroyMedicalGrowthChart(key);
+            });
+        }
+
+        function buildMedicalGrowthReferenceSeries(indicator, minDay, maxDay) {
+            const sourceStart = indicator === 'crl' ? INTERGROWTH_CRL_START_DAY : WHO_FETAL_REFERENCE[indicator].startDay;
+            const sourceEnd = indicator === 'crl' ? INTERGROWTH_CRL_END_DAY : WHO_FETAL_REFERENCE[indicator].endDay;
+            const start = Math.max(sourceStart, Math.floor(minDay - 7));
+            const end = Math.min(sourceEnd, Math.ceil(maxDay + 7));
+            if (end < start) return null;
+            const step = indicator === 'crl' ? 1 : 2;
+            const rows = [];
+            for (let day = start; day <= end; day += step) {
+                const ref = getMedicalGrowthReference(indicator,day);
+                if (ref) rows.push({ x:day/7, lower:ref.lower, median:ref.median, upper:ref.upper, day });
+            }
+            if (rows.length && rows[rows.length-1].day !== end) {
+                const ref = getMedicalGrowthReference(indicator,end);
+                if (ref) rows.push({ x:end/7, lower:ref.lower, median:ref.median, upper:ref.upper, day:end });
+            }
+            return rows.length ? rows : null;
+        }
+
+        function formatMedicalChartDate(dateKey) {
+            const date = parseLocalDateValue(dateKey);
+            return dateKey && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}) : 'Tanggal tidak tersedia';
+        }
+
+        function renderMedicalChartFor(indicator, canvasId, chartKey, emptyId, summaryId, compact) {
+            const canvas = document.getElementById(canvasId);
+            const emptyState = emptyId ? document.getElementById(emptyId) : null;
+            const summary = summaryId ? document.getElementById(summaryId) : null;
+            if (!canvas) return;
+            const config = getMedicalGrowthConfig(indicator);
             const allRecords = Array.isArray(appState.medicalRecords) ? appState.medicalRecords : [];
             const points = allRecords.map(record => {
                 const days = getMedicalRecordGestationDays(record);
-                const value = parseMedicalMeasurement(record[indicator], indicator);
+                const value = parseMedicalMeasurement(record[indicator],indicator);
                 return { record, days, value };
             }).filter(point => Number.isFinite(point.days) && point.days >= 0 && Number.isFinite(point.value))
-              .sort((a,b) => a.days - b.days || String(a.record.date || '').localeCompare(String(b.record.date || '')));
-
-            document.querySelectorAll('[data-medical-indicator]').forEach(button => {
-                button.setAttribute('aria-pressed', String(button.dataset.medicalIndicator === indicator));
-            });
-            if (description) description.textContent = `${config.label} · setiap titik mengikuti usia kehamilan saat pemeriksaan; angka asli tersedia saat titik disentuh atau diarahkan.`;
+              .sort((a,b) => a.days-b.days || String(a.record.date||'').localeCompare(String(b.record.date||'')));
 
             if (!points.length) {
-                if (summary) summary.innerHTML = `<span class="text-slate-500">0 titik pengukuran ${config.short}</span>`;
-                if (emptyState) {
-                    emptyState.classList.remove('hidden');
-                    emptyState.innerHTML = `<div><i class="fa-solid fa-chart-simple text-2xl mb-2 block opacity-60"></i>Belum ada data ${config.short} yang dapat diplot.<br><span class="text-[10px] not-italic">Isi ${config.short} pada Catatan Medis & USG.</span></div>`;
-                }
-                if (medicalGrowthChartInstance) { medicalGrowthChartInstance.destroy(); medicalGrowthChartInstance = null; }
+                if (summary) summary.textContent = `Belum ada catatan {config.short}.`;
+                if (emptyState) { emptyState.classList.remove('hidden'); emptyState.textContent = `Belum ada data {config.short}. Catat hasilnya pada Catatan Medis & USG.`; }
+                destroyMedicalGrowthChart(chartKey);
                 return;
             }
             if (emptyState) emptyState.classList.add('hidden');
 
-            const latest = [...points].sort((a,b) => String(b.record.date || '').localeCompare(String(a.record.date || '')))[0];
+            const latest = [...points].sort((a,b) => String(b.record.date||'').localeCompare(String(a.record.date||'')))[0];
             const latestRaw = String(latest.record[indicator] || `${latest.value} ${config.unit}`);
-            if (summary) summary.innerHTML = `<span class="inline-flex items-center gap-1.5 text-slate-500"><span class="w-2 h-2 rounded-full" style="background:${config.color}"></span>${points.length} titik ${config.short}</span><span class="font-bold text-slate-700 dark:text-slate-200">Terbaru: ${kptEscapeHtml(latestRaw)} <span class="font-normal text-slate-400">· ${kptEscapeHtml(medicalFormatDate(latest.record.date))}</span></span>`;
+            const latestStatus = classifyMedicalGrowthPoint(indicator,latest.days,latest.value);
+            const statusText = latestStatus.kind === 'unavailable' ? 'Tidak ada referensi pada usia ini' : latestStatus.label;
+            const statusClass = latestStatus.kind === 'within' ? 'text-teal-700 dark:text-teal-300' : 'text-slate-600 dark:text-slate-300';
+            if (summary) summary.innerHTML = `<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><strong class="text-slate-700 dark:text-slate-200">{points.length} titik</strong><span class="text-slate-400">· Terbaru: ${kptEscapeHtml(latestRaw)}</span></div><div class="font-semibold ${statusClass}">${kptEscapeHtml(statusText)}</div>`;
 
-            const xValues = points.map(point => point.days / 7);
-            const yValues = points.map(point => point.value);
-            const minX = Math.max(0, Math.floor(Math.min(...xValues) - (points.length === 1 ? 2 : 1)));
-            const maxX = Math.ceil(Math.max(...xValues) + (points.length === 1 ? 2 : 1));
-            const minYValue = Math.min(...yValues), maxYValue = Math.max(...yValues);
-            const yRange = maxYValue - minYValue;
-            const yPadding = yRange > 0 ? yRange * .12 : Math.max(Math.abs(maxYValue) * .1, indicator === 'bbj' ? 100 : .1);
-            const yMin = Math.max(0, minYValue - yPadding);
-            const yMax = maxYValue + yPadding;
-            const numberFormat = new Intl.NumberFormat('id-ID', { minimumFractionDigits:0, maximumFractionDigits:config.decimals });
-            const dateFormat = value => {
-                const date = parseLocalDateValue(value);
-                return value && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' }) : 'Tanggal tidak tersedia';
-            };
-            const dataset = {
-                label: config.label,
-                data: points.map(point => ({ x:point.days / 7, y:point.value, record:point.record, rawValue:String(point.record[indicator] || '') })),
-                parsing: { xAxisKey:'x', yAxisKey:'y' },
-                borderColor: config.color,
-                backgroundColor: config.color,
-                pointBackgroundColor: config.color,
-                pointBorderColor: document.body.classList.contains('dark-mode') ? '#0f172a' : '#ffffff',
-                pointBorderWidth: 2,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                pointHitRadius: 12,
-                borderWidth: 2,
-                tension: 0,
-                fill: false,
-                showLine: points.length > 1
-            };
+            const minDay = Math.min(...points.map(point=>point.days));
+            const maxDay = Math.max(...points.map(point=>point.days));
+            const xPaddingDays = points.length===1 ? (indicator==='crl'?5:7) : 7;
+            const xMinDay = Math.max(0,Math.floor(minDay-xPaddingDays));
+            const xMaxDay = Math.ceil(maxDay+xPaddingDays);
+            const xMin = Math.floor(xMinDay/7);
+            const xMax = Math.ceil(xMaxDay/7);
+            const referenceRows = buildMedicalGrowthReferenceSeries(indicator,minDay,maxDay);
+            const refSource = indicator==='crl' ? 'INTERGROWTH-21st' : 'WHO 2017';
+            const bandColor = indicator==='crl' ? 'rgba(5,150,105,.13)' : 'rgba(13,148,136,.13)';
+            const medianColor = indicator==='crl' ? '#059669' : '#0f766e';
+            const numberFormat = new Intl.NumberFormat('id-ID',{minimumFractionDigits:0,maximumFractionDigits:config.decimals});
+            const formatY = value => numberFormat.format(value);
+            const datasets = [];
+            if (referenceRows && referenceRows.length) {
+                datasets.push({
+                    label:'Batas bawah referensi', kind:'reference-lower', data:referenceRows.map(row=>({x:row.x,y:row.lower})),
+                    parsing:{xAxisKey:'x',yAxisKey:'y'}, borderColor:'rgba(13,148,136,0)', backgroundColor:'transparent',
+                    pointRadius:0, pointHoverRadius:0, borderWidth:0, tension:0, fill:false, spanGaps:false
+                });
+                datasets.push({
+                    label:'Batas atas referensi', kind:'reference-upper', data:referenceRows.map(row=>({x:row.x,y:row.upper})),
+                    parsing:{xAxisKey:'x',yAxisKey:'y'}, borderColor:'rgba(13,148,136,0)', backgroundColor:bandColor,
+                    pointRadius:0, pointHoverRadius:0, borderWidth:0, tension:0, fill:'-1', spanGaps:false
+                });
+                datasets.push({
+                    label:'Median P50', kind:'reference-median', data:referenceRows.map(row=>({x:row.x,y:row.median})),
+                    parsing:{xAxisKey:'x',yAxisKey:'y'}, borderColor:medianColor, backgroundColor:'transparent',
+                    borderWidth:1.8, borderDash:[6,4], pointRadius:0, pointHoverRadius:0, tension:0, fill:false, spanGaps:false
+                });
+            }
+            datasets.push({
+                label:config.label, kind:'actual',
+                data:points.map(point=>{
+                    const position = classifyMedicalGrowthPoint(indicator,point.days,point.value);
+                    return {x:point.days/7,y:point.value,record:point.record,rawValue:String(point.record[indicator]||''),positionLabel:position.label,positionKind:position.kind};
+                }),
+                parsing:{xAxisKey:'x',yAxisKey:'y'},
+                borderColor:config.color, backgroundColor:config.color,
+                pointBackgroundColor:config.color, pointBorderColor:document.body.classList.contains('dark-mode')?'#0f172a':'#ffffff',
+                pointBorderWidth:2, pointRadius:compact?4:5, pointHoverRadius:compact?6:7, pointHitRadius:12,
+                borderWidth:2, tension:0, fill:false, showLine:points.length>1, spanGaps:false
+            });
+
+            const allY = points.map(point=>point.value);
+            if (referenceRows) referenceRows.forEach(row=>allY.push(row.lower,row.median,row.upper));
+            const minYValue = Math.min(...allY), maxYValue = Math.max(...allY);
+            const range = maxYValue-minYValue;
+            const padding = range>0 ? range*.10 : Math.max(Math.abs(maxYValue)*.1,indicator==='bbj'?80:.08);
+            const yMin = Math.max(0,minYValue-padding);
+            const yMax = maxYValue+padding;
             const isDark = document.body.classList.contains('dark-mode');
-            const textColor = isDark ? '#cbd5e1' : '#475569';
-            const mutedColor = isDark ? '#94a3b8' : '#64748b';
-            const gridColor = isDark ? 'rgba(148,163,184,.20)' : 'rgba(100,116,139,.16)';
-            const tooltipBg = isDark ? '#0f172a' : '#ffffff';
-            const tooltipText = isDark ? '#f8fafc' : '#0f172a';
-            const chartData = { datasets:[dataset] };
+            const textColor = isDark?'#cbd5e1':'#475569';
+            const mutedColor = isDark?'#94a3b8':'#64748b';
+            const gridColor = isDark?'rgba(148,163,184,.18)':'rgba(100,116,139,.15)';
+            const tooltipBg = isDark?'#0f172a':'#ffffff';
+            const tooltipText = isDark?'#f8fafc':'#0f172a';
             const chartOptions = {
-                responsive:true,
-                maintainAspectRatio:false,
-                animation:{ duration:220 },
-                interaction:{ mode:'nearest', intersect:false, axis:'xy' },
+                responsive:true, maintainAspectRatio:false, animation:{duration:compact?120:180},
+                interaction:{mode:'nearest',intersect:false,axis:'xy'},
                 plugins:{
-                    legend:{ display:false },
+                    legend:{display:false},
                     tooltip:{
-                        backgroundColor:tooltipBg,
-                        titleColor:tooltipText,
-                        bodyColor:tooltipText,
-                        borderColor:isDark ? '#475569' : '#cbd5e1',
-                        borderWidth:1,
-                        padding:10,
-                        displayColors:false,
+                        backgroundColor:tooltipBg,titleColor:tooltipText,bodyColor:tooltipText,
+                        borderColor:isDark?'#475569':'#cbd5e1',borderWidth:1,padding:compact?8:10,displayColors:false,
                         callbacks:{
-                            title: items => {
-                                const record = items.length ? items[0].raw.record : null;
-                                return record ? `${dateFormat(record.date)} · ${formatGestationDays(getMedicalRecordGestationDays(record))}` : '';
+                            title:items=>{
+                                if(!items.length)return '';
+                                const raw=items[0].raw||{};
+                                if(raw.record)return `${formatMedicalChartDate(raw.record.date)} · ${formatGestationDays(getMedicalRecordGestationDays(raw.record))}`;
+                                return `${formatGestationDays(Math.round(Number(raw.x||items[0].parsed.x)*7))} · ${refSource}`;
                             },
-                            label: item => {
-                                const raw = item.raw.rawValue || numberFormat.format(item.parsed.y);
-                                return `${config.short}: ${raw}`;
+                            label:item=>{
+                                const raw=item.raw||{};
+                                if(item.dataset.kind==='reference-lower')return `Batas bawah: ${formatY(item.parsed.y)} ${config.unit}`;
+                                if(item.dataset.kind==='reference-upper')return `Batas atas: ${formatY(item.parsed.y)} ${config.unit}`;
+                                if(item.dataset.kind==='reference-median')return `Median P50: ${formatY(item.parsed.y)} ${config.unit}`;
+                                return `${config.short}: ${raw.rawValue||formatY(item.parsed.y)}`;
                             },
-                            afterLabel: item => item.raw.rawValue && /mm\b/i.test(item.raw.rawValue) && indicator !== 'bbj'
-                                ? `Posisi grafik dinormalisasi ke ${numberFormat.format(item.parsed.y)} cm` : ''
+                            afterLabel:item=>item.dataset && item.dataset.kind==='actual' ? `Posisi: ${item.raw.positionLabel}` : ''
                         }
                     }
                 },
                 scales:{
-                    x:{
-                        type:'linear',
-                        min:minX,
-                        max:maxX,
-                        grid:{ color:gridColor, drawTicks:true },
-                        ticks:{ color:mutedColor, maxRotation:0, autoSkip:true, maxTicksLimit:window.innerWidth < 640 ? 5 : 9, stepSize:1, font:{ size:window.innerWidth < 640 ? 9 : 10 }, callback:value => `${numberFormat.format(value)} mgg` },
-                        title:{ display:true, text:'Usia kehamilan saat pemeriksaan', color:textColor, font:{ size:10, weight:'600' } },
-                        border:{ color:gridColor }
-                    },
-                    y:{
-                        type:'linear',
-                        min:yMin,
-                        max:yMax,
-                        grid:{ color:gridColor },
-                        ticks:{ color:mutedColor, maxTicksLimit:6, font:{ size:10 }, callback:value => `${numberFormat.format(value)}${indicator === 'bbj' ? '' : ''}` },
-                        title:{ display:true, text:config.unit, color:config.color, font:{ size:10, weight:'700' } },
-                        border:{ color:gridColor }
-                    }
+                    x:{type:'linear',min:xMin,max:xMax,grid:{color:gridColor},ticks:{color:mutedColor,maxRotation:0,autoSkip:true,maxTicksLimit:compact?(window.innerWidth<640?4:6):(window.innerWidth<640?5:9),stepSize:1,font:{size:compact?9:(window.innerWidth<640?9:10)},callback:value=>`${Math.round(value)} mgg`},title:{display:!compact,text:'Usia kehamilan saat pemeriksaan',color:textColor,font:{size:compact?9:10,weight:'600'}},border:{color:gridColor}},
+                    y:{type:'linear',min:yMin,max:yMax,grid:{color:gridColor},ticks:{color:mutedColor,maxTicksLimit:compact?5:6,font:{size:compact?9:10},callback:value=>formatY(value)},title:{display:!compact,text:config.unit,color:config.color,font:{size:compact?9:10,weight:'700'}},border:{color:gridColor}}
                 }
             };
-
-            const ctx = canvas.getContext('2d');
-            if (medicalGrowthChartInstance) {
-                medicalGrowthChartInstance.data = chartData;
-                medicalGrowthChartInstance.options = chartOptions;
-                medicalGrowthChartInstance.update('none');
+            const ctx=canvas.getContext('2d');
+            const chartData={datasets};
+            if(medicalGrowthCharts[chartKey]){
+                medicalGrowthCharts[chartKey].data=chartData;
+                medicalGrowthCharts[chartKey].options=chartOptions;
+                medicalGrowthCharts[chartKey].update('none');
             } else {
-                medicalGrowthChartInstance = new Chart(ctx, { type:'line', data:chartData, options:chartOptions });
+                medicalGrowthCharts[chartKey]=new Chart(ctx,{type:'line',data:chartData,options:chartOptions});
+            }
+        }
+
+        function renderMedicalChart() {
+            if (!isUiSectionVisible('sec-medis')) return;
+            const focusView=document.getElementById('medical-growth-focus-view');
+            const allView=document.getElementById('medical-growth-all-view');
+            const indicatorControls=document.getElementById('medical-growth-indicator-controls');
+            document.querySelectorAll('[data-medical-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.medicalMode===medicalGrowthMode)));
+            if(focusView)focusView.classList.toggle('hidden',medicalGrowthMode!=='focus');
+            if(allView)allView.classList.toggle('hidden',medicalGrowthMode!=='all');
+            if(indicatorControls)indicatorControls.classList.toggle('hidden',medicalGrowthMode!=='focus');
+            if(medicalGrowthMode==='all'){
+                destroyInactiveMedicalGrowthCharts(['all-bbj','all-crl','all-fl']);
+                renderMedicalChartFor('bbj','medicalGrowthChartBbj','all-bbj','medical-growth-bbj-empty','medical-growth-bbj-summary',true);
+                renderMedicalChartFor('crl','medicalGrowthChartCrl','all-crl','medical-growth-crl-empty','medical-growth-crl-summary',true);
+                renderMedicalChartFor('fl','medicalGrowthChartFl','all-fl','medical-growth-fl-empty','medical-growth-fl-summary',true);
+            } else {
+                destroyInactiveMedicalGrowthCharts(['focus']);
+                const description=document.getElementById('medical-growth-description');
+                const names={bbj:'Berat Badan Janin (BBJ / EFW)',crl:'Crown-Rump Length (CRL)',fl:'Femur Length (FL)'};
+                if(description)description.textContent=`${names[medicalGrowthIndicator]} · ${getMedicalReferenceDescription(medicalGrowthIndicator)}`;
+                document.querySelectorAll('[data-medical-indicator]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.medicalIndicator===medicalGrowthIndicator)));
+                renderMedicalChartFor(medicalGrowthIndicator,'medicalGrowthChart','focus','medical-chart-empty','medical-growth-summary',false);
             }
         }
 
