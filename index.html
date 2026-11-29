@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-    <!-- Keluarga Pohon Teduh 6.13.38 — HPHT & HPL Settings -->
+    <!-- Keluarga Pohon Teduh 6.13.39 — Pregnancy Medical Precision & Auto Gestation -->
 <html lang="id">
 <head>
     <!-- Firebase App (Core) & Realtime Database SDK -->
@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="application-version" content="6.13.38">
+    <meta name="application-version" content="6.13.39">
     <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1CYC2fUamhaVstC_ieZzuTZSJ6s3Ibh1c">
     <title>Keluarga Pohon Teduh - Baby &amp; Household Planner</title>
     <!-- Tailwind CSS CDN: dark variants follow the in-app theme toggle -->
@@ -574,6 +574,25 @@
             #header-main-layout h1 { font-size: 1.25rem; }
             #header-actions > button,
             #header-actions > label { padding-left: 0.55rem; padding-right: 0.55rem; }
+        }
+
+        /* 6.13.39 — Pregnancy Medical: readable cards, precise chart controls and responsive form */
+        #preg-med-panel-growth .medical-indicator-btn { min-height: 42px; border: 1px solid #cbd5e1; border-radius: .75rem; padding: .55rem .8rem; font-size: .75rem; font-weight: 700; color: #475569; background: #f8fafc; transition: .15s ease; }
+        #preg-med-panel-growth .medical-indicator-btn[aria-pressed="true"] { color: #fff; background: #0284c7; border-color: #0284c7; box-shadow: 0 3px 9px rgba(2,132,199,.16); }
+        #preg-med-panel-growth .medical-indicator-btn:focus-visible { outline: 3px solid rgba(14,165,233,.35); outline-offset: 2px; }
+        #modal-medical-record .medical-field-label { display:block; font-size:.75rem; font-weight:700; color:#334155; margin-bottom:.35rem; }
+        #modal-medical-record input, #modal-medical-record textarea { font-size: .875rem; }
+        #modal-medical-record input[type="checkbox"] { width:1.1rem; height:1.1rem; accent-color:#0284c7; }
+        #medical-records-container .medical-record-card { min-width:0; overflow:hidden; }
+        #medical-records-container .medical-measurement-value { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+        body.dark-mode #preg-med-panel-growth .medical-indicator-btn { background:#0f172a; border-color:#475569; color:#cbd5e1; }
+        body.dark-mode #preg-med-panel-growth .medical-indicator-btn[aria-pressed="true"] { background:#0369a1; border-color:#0284c7; color:#fff; }
+        body.dark-mode #modal-medical-record .medical-field-label { color:#e2e8f0; }
+        body.dark-mode #medical-chart-empty { background:rgba(15,23,42,.88) !important; color:#94a3b8 !important; }
+        @media (max-width: 639px) {
+            #preg-med-panel-growth .medical-indicator-btn { min-height:44px; padding:.55rem .35rem; font-size:.72rem; }
+            #modal-medical-record > div { padding:1rem !important; border-radius:1.25rem !important; }
+            #medical-records-container { grid-template-columns:minmax(0,1fr) !important; }
         }
     </style>
 
@@ -4147,20 +4166,31 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                     </div>
                 </div>
 
-                <!-- GRAFIK PERTUMBUHAN JANIN -->
+                <!-- GRAFIK PERTUMBUHAN JANIN — 6.13.39 -->
                 <div id="preg-med-panel-growth" class="preg-med-panel bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-slate-100 space-y-4">
-                    <div class="border-b border-slate-100 pb-3">
-                        <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
-                            <i class="fa-solid fa-chart-line text-sky-600"></i> Kurva Pertumbuhan Janin
-                        </h3>
-                        <p class="text-xs text-slate-500">BBJ, CRL, dan FL ditampilkan bersama. BBJ memakai sumbu kiri (gram); CRL dan FL memakai sumbu kanan (cm).</p>
-                    </div>
-                    <div class="w-full h-64 sm:h-80 relative">
-                        <canvas id="medicalGrowthChart"></canvas>
-                        <div id="medical-chart-empty" class="hidden absolute inset-0 flex justify-center items-center text-slate-400 italic text-xs bg-white/80 backdrop-blur-sm z-10 rounded-xl">
-                            Belum ada data BBJ / Panjang Janin untuk ditampilkan.
+                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-chart-line text-sky-600"></i> Kurva Pertumbuhan Janin
+                            </h3>
+                            <p id="medical-growth-description" class="text-xs text-slate-500 mt-1">Pilih satu indikator agar skala dan angka pengukuran lebih mudah dibaca.</p>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 sm:min-w-[240px]" role="group" aria-label="Pilih indikator grafik pertumbuhan janin">
+                            <button type="button" class="medical-indicator-btn" data-medical-indicator="bbj" aria-pressed="true" onclick="setMedicalGrowthIndicator('bbj')">BBJ (gr)</button>
+                            <button type="button" class="medical-indicator-btn" data-medical-indicator="crl" aria-pressed="false" onclick="setMedicalGrowthIndicator('crl')">CRL (cm)</button>
+                            <button type="button" class="medical-indicator-btn" data-medical-indicator="fl" aria-pressed="false" onclick="setMedicalGrowthIndicator('fl')">FL (cm)</button>
                         </div>
                     </div>
+                    <div id="medical-growth-summary" class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="text-slate-500">Belum ada titik pengukuran.</span>
+                    </div>
+                    <div class="w-full h-64 sm:h-80 relative">
+                        <canvas id="medicalGrowthChart" aria-label="Grafik pengukuran pertumbuhan janin"></canvas>
+                        <div id="medical-chart-empty" class="hidden absolute inset-0 flex justify-center items-center text-slate-400 italic text-xs bg-white/80 backdrop-blur-sm z-10 rounded-xl px-5 text-center">
+                            Belum ada data untuk indikator ini.
+                        </div>
+                    </div>
+                    <p class="text-[10px] leading-relaxed text-slate-400"><i class="fa-solid fa-circle-info mr-1"></i>Grafik menghubungkan hasil pemeriksaan yang dicatat keluarga berdasarkan usia kehamilan. Grafik ini bukan kurva standar, penilaian normalitas, atau diagnosis medis.</p>
                 </div>
                 
                 <!-- CATATAN DOKTER & KONTROL ROUTINE -->
@@ -5468,68 +5498,87 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
         </div>
     </div>
 
-    <!-- MODAL: TAMBAH / EDIT CATATAN MEDIS & USG -->
-    <div id="modal-medical-record" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="event.stopPropagation()">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-            <button onclick="closeMedicalRecordModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-lg">
+    <!-- MODAL: TAMBAH / EDIT CATATAN MEDIS & USG — 6.13.39 -->
+    <div id="modal-medical-record" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4" onclick="if(event.target===this) closeMedicalRecordModal()">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-2xl p-4 sm:p-6 space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto border border-slate-200 dark:border-slate-700">
+            <button type="button" onclick="closeMedicalRecordModal()" aria-label="Tutup form" class="absolute top-4 right-4 min-w-[44px] min-h-[44px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700">
                 <i class="fa-solid fa-xmark"></i>
             </button>
 
-            <h2 id="modal-medical-title" class="text-lg font-bold text-slate-800">Tambah Catatan Medis & USG</h2>
+            <div class="pr-12">
+                <h2 id="modal-medical-title" class="text-lg sm:text-xl font-bold text-slate-800 dark:text-white">Tambah Catatan Medis & USG</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Catat informasi yang tersedia. Bagian yang belum diketahui boleh dikosongkan.</p>
+            </div>
 
-            <form id="medical-record-form" onsubmit="saveMedicalRecordForm(event)" class="space-y-3 text-xs">
+            <form id="medical-record-form" onsubmit="saveMedicalRecordForm(event)" class="space-y-4 text-sm">
                 <input type="hidden" id="form-med-id">
+                <input type="hidden" id="form-med-gestation-source">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="form-med-date" class="medical-field-label">Tanggal Pemeriksaan <span class="text-rose-500">*</span></label>
+                        <input type="date" id="form-med-date" required onchange="updateMedicalGestationPreview()" class="w-full min-h-[46px] p-3 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white dark:bg-slate-900 text-slate-800 dark:text-white">
+                    </div>
+                    <div>
+                        <label for="form-med-title" class="medical-field-label">Judul / Keterangan Kunjungan <span class="text-rose-500">*</span></label>
+                        <input type="text" id="form-med-title" required maxlength="140" placeholder="Contoh: Kontrol rutin / USG trimester 3" class="w-full min-h-[46px] p-3 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white dark:bg-slate-900 text-slate-800 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="form-med-doctor" class="medical-field-label">Dokter / Fasilitas (opsional)</label>
+                        <input type="text" id="form-med-doctor" maxlength="180" placeholder="Nama dokter atau fasilitas kesehatan" class="w-full min-h-[46px] p-3 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white dark:bg-slate-900 text-slate-800 dark:text-white">
+                    </div>
+                    <div class="rounded-xl border border-sky-100 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/30 p-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="form-med-gestation" class="medical-field-label !mb-0">Usia Kehamilan</label>
+                            <span id="medical-gestation-source-badge" class="text-[10px] font-bold text-sky-700 dark:text-sky-300">Otomatis dari HPHT</span>
+                        </div>
+                        <input type="text" id="form-med-gestation" readonly placeholder="Pilih tanggal pemeriksaan" class="w-full min-h-[42px] mt-2 p-2.5 border border-sky-200 dark:border-sky-800 rounded-lg outline-none bg-white/90 dark:bg-slate-900 text-slate-800 dark:text-white font-bold tabular-nums">
+                        <label class="flex items-start gap-2 mt-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed cursor-pointer">
+                            <input type="checkbox" id="form-med-use-clinical-gestation" onchange="toggleMedicalClinicalGestation()" class="mt-0.5 shrink-0">
+                            <span>Gunakan usia kehamilan berdasarkan catatan dokter bila berbeda dari perhitungan HPHT.</span>
+                        </label>
+                        <p id="medical-gestation-help" class="text-[10px] text-slate-500 dark:text-slate-400 mt-2" aria-live="polite">Usia kehamilan dihitung otomatis dari HPHT dan tanggal pemeriksaan.</p>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3 sm:p-4 space-y-3">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-white">Pengukuran Janin</h3>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">Masukkan angka persis seperti yang tercantum pada hasil pemeriksaan. Satuan boleh ditulis.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="form-med-bbj" class="medical-field-label text-sky-700 dark:text-sky-300">Berat Janin (BBJ)</label>
+                            <input type="text" id="form-med-bbj" inputmode="decimal" placeholder="Contoh: 2.254 gr" class="w-full min-h-[46px] p-3 border border-sky-200 dark:border-sky-800 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white dark:bg-slate-900 text-slate-800 dark:text-white font-semibold">
+                        </div>
+                        <div>
+                            <label for="form-med-crl" class="medical-field-label text-emerald-700 dark:text-emerald-300">Panjang CRL</label>
+                            <input type="text" id="form-med-crl" inputmode="decimal" placeholder="Contoh: 7,26 cm" title="Crown-Rump Length" class="w-full min-h-[46px] p-3 border border-emerald-200 dark:border-emerald-800 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none bg-white dark:bg-slate-900 text-slate-800 dark:text-white font-semibold">
+                        </div>
+                        <div>
+                            <label for="form-med-fl" class="medical-field-label text-amber-700 dark:text-amber-300">Panjang FL</label>
+                            <input type="text" id="form-med-fl" inputmode="decimal" placeholder="Contoh: 6,36 cm" title="Femur Length" class="w-full min-h-[46px] p-3 border border-amber-200 dark:border-amber-800 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none bg-white dark:bg-slate-900 text-slate-800 dark:text-white font-semibold">
+                        </div>
+                    </div>
+                </div>
 
                 <div>
-                    <label class="font-semibold text-slate-700">Tanggal Pemeriksaan</label>
-                    <input type="date" id="form-med-date" required class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    <label for="form-med-notes" class="medical-field-label">Catatan & Pesan Dokter (opsional)</label>
+                    <textarea id="form-med-notes" rows="3" maxlength="5000" placeholder="Contoh: catatan hasil pemeriksaan, arahan dokter, atau hal yang ingin diingat…" class="w-full p-3 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white dark:bg-slate-900 text-slate-800 dark:text-white"></textarea>
                 </div>
 
                 <div>
-                    <label class="font-semibold text-slate-700">Judul / Keterangan Kunjungan</label>
-                    <input type="text" id="form-med-title" required placeholder="misal: Kontrol Trimester 3 / USG 4D" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
+                    <label for="form-med-image" class="medical-field-label">Link Foto USG / Google Drive (opsional)</label>
+                    <textarea id="form-med-image" rows="2" placeholder="Tempel satu atau beberapa link, pisahkan dengan Enter" class="w-full p-3 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white dark:bg-slate-900 text-slate-800 dark:text-white font-mono text-xs"></textarea>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Pastikan link dapat diakses oleh akun keluarga. Setiap baris akan menjadi satu foto pada slider.</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="font-semibold text-slate-700">Dokter & Tempat</label>
-                        <input type="text" id="form-med-doctor" placeholder="dr. Susanti / RSIA Al Hasanah" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="font-semibold text-slate-700">Usia Kandungan (Minggu)</label>
-                        <input type="text" id="form-med-gestation" placeholder="misal: 32 Minggu" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 p-3 bg-sky-50/70 rounded-2xl border border-sky-100">
-                    <div>
-                        <label class="text-2xs font-semibold text-sky-900">Berat Janin (BBJ)</label>
-                        <input type="text" id="form-med-bbj" placeholder="misal: 1850 gr" class="w-full mt-1 p-2 bg-white border border-sky-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none font-bold text-sky-900 text-xs">
-                    </div>
-                    <div>
-                        <label class="text-2xs font-semibold text-emerald-900">Panjang (CRL)</label>
-                        <input type="text" id="form-med-crl" placeholder="misal: 5 cm" class="w-full mt-1 p-2 bg-white border border-emerald-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-900 text-xs" title="Crown-Rump Length (Kepala ke Bokong)">
-                    </div>
-                    <div>
-                        <label class="text-2xs font-semibold text-amber-900">Tulang Paha (FL)</label>
-                        <input type="text" id="form-med-fl" placeholder="misal: 6 cm" class="w-full mt-1 p-2 bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-bold text-amber-900 text-xs" title="Femur Length (Tulang Paha)">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="font-semibold text-slate-700">Catatan & Pesan Dokter</label>
-                    <textarea id="form-med-notes" rows="3" required placeholder="Tuliskan hasil USG (ketuban, tensi ibu, resep vitamin)..." class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none"></textarea>
-                </div>
-
-                <div>
-                    <label class="font-semibold text-slate-700">Link Foto USG / Google Drive (Bisa Banyak)</label>
-                    <textarea id="form-med-image" rows="3" placeholder="Paste link Google Drive atau URL gambar (pisahkan dengan baris baru / Enter untuk beberapa foto):&#10;https://drive.google.com/file/d/...&#10;https://drive.google.com/file/d/..." class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none font-mono text-2xs"></textarea>
-                    <p class="text-2xs text-slate-400 mt-1">💡 Bisa masukkan beberapa link Google Drive (pastikan akses 'Anyone with link'). Foto akan tampil sebagai slider interaktif.</p>
-                </div>
-
-                <div class="pt-3 flex justify-end gap-2">
-                    <button type="button" onclick="closeMedicalRecordModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">Batal</button>
-                    <button type="submit" class="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl">Simpan Catatan</button>
+                <div class="pt-2 flex flex-col-reverse sm:flex-row justify-end gap-2 border-t border-slate-100 dark:border-slate-700">
+                    <button type="button" onclick="closeMedicalRecordModal()" class="min-h-[46px] px-5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-100 font-semibold rounded-xl">Batal</button>
+                    <button type="submit" class="min-h-[46px] px-6 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Simpan Catatan</button>
                 </div>
             </form>
         </div>
@@ -6877,6 +6926,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
         // CHART INSTANCE
         let budgetPieChartInstance = null;
         let medicalGrowthChartInstance = null;
+        let medicalGrowthIndicator = 'bbj'; // 6.13.39: one precise indicator per chart
 
         // CONTRACTION TIMER VARS
         let contractionStartTime = null;
@@ -7902,6 +7952,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             appState.hpl = hpl;
             saveToLocalStorage();
             calculatePregnancyData();
+            if (typeof renderMedicalChart === 'function') renderMedicalChart();
             closePregnancyDatesModal();
         }
 
@@ -8656,94 +8707,97 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             saveToLocalStorage();
         }
 
-        // MEDICAL RECORDS & USG VAULT LOGIC (UPGRADED WITH BBJ & PHOTO SLIDER)
+        // MEDICAL RECORDS & USG VAULT — 6.13.39
+        function medicalFormatDate(dateKey) {
+            const date = parseLocalDateValue(dateKey);
+            if (!dateKey || Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia';
+            return date.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+        }
+
+        function formatGestationDays(days) {
+            const value = Number(days);
+            if (!Number.isFinite(value) || value < 0) return 'Usia kehamilan belum tersedia';
+            const wholeDays = Math.round(value);
+            return `${Math.floor(wholeDays / 7)} minggu ${wholeDays % 7} hari`;
+        }
+
+        function getMedicalRecordGestationDays(record) {
+            if (record && record.gestationDays !== undefined && record.gestationDays !== null && record.gestationDays !== '') {
+                const stored = Number(record.gestationDays);
+                if (Number.isFinite(stored) && stored >= 0) return Math.round(stored);
+            }
+            return parseGestationToDays(record && record.gestation);
+        }
+
+        function calculateMedicalGestationDays(dateKey) {
+            if (!appState.hpht || !dateKey || !isValidPregnancyDate(dateKey)) return null;
+            const days = daysBetweenCalendarDates(appState.hpht, dateKey);
+            return Number.isFinite(days) && days >= 0 ? days : null;
+        }
+
         function renderMedicalRecords() {
             const container = document.getElementById('medical-records-container');
             const summaryRecords = document.getElementById('medis-summary-records');
-            if (summaryRecords) summaryRecords.innerText = `${(appState.medicalRecords || []).length} pemeriksaan`;
+            const records = Array.isArray(appState.medicalRecords) ? appState.medicalRecords : [];
+            if (summaryRecords) summaryRecords.innerText = `${records.length} pemeriksaan`;
             if (!container) return;
-            if (!appState.medicalRecords) appState.medicalRecords = [];
 
-            if (appState.medicalRecords.length === 0) {
-                container.innerHTML = `<div class="col-span-2 text-center text-slate-400 italic py-6 text-xs">Belum ada catatan medis / hasil USG disimpan.</div>`;
+            if (!records.length) {
+                container.innerHTML = `<div class="sm:col-span-2 text-center text-slate-400 italic py-8 text-xs"><i class="fa-solid fa-notes-medical text-2xl mb-2 block opacity-50"></i>Belum ada catatan medis / hasil USG disimpan.</div>`;
                 return;
             }
 
-            container.innerHTML = appState.medicalRecords.map(med => {
+            const sortedRecords = [...records].sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')) || Number(b.id || 0) - Number(a.id || 0));
+            container.innerHTML = sortedRecords.map(med => {
+                const safe = value => kptEscapeHtml(value == null ? '' : value);
                 let imgs = [];
-                if (med.images && Array.isArray(med.images)) imgs = med.images;
+                if (Array.isArray(med.images)) imgs = med.images;
                 else if (med.imageUrl) imgs = [med.imageUrl];
-                const formattedImgs = imgs.map(i => formatPhotoUrl(i));
-
-                const currentSlide = recordSlideIndexes[med.id] || 0;
-                const activeImg = formattedImgs[currentSlide] || formattedImgs[0];
-
+                const formattedImgs = imgs.map(i => formatPhotoUrl(i)).filter(Boolean);
+                const currentSlide = Math.min(recordSlideIndexes[med.id] || 0, Math.max(0, formattedImgs.length - 1));
+                const activeImg = formattedImgs[currentSlide] || formattedImgs[0] || '';
+                const gestationDays = getMedicalRecordGestationDays(med);
+                const gestationLabel = gestationDays === null ? (med.gestation || 'Belum dicatat') : formatGestationDays(gestationDays);
+                const sourceLabel = med.gestationSource === 'hpht' ? 'Berdasarkan HPHT' : med.gestationSource === 'clinical' ? 'Catatan dokter' : (med.gestation ? 'Data usia tersimpan' : 'Usia belum dicatat');
+                const measurements = [
+                    { label:'BBJ', value:med.bbj, tone:'sky' },
+                    { label:'CRL', value:med.crl, tone:'emerald' },
+                    { label:'FL', value:med.fl, tone:'amber' }
+                ];
+                const toneClasses = {
+                    sky:'bg-sky-50 border-sky-100 text-sky-800 dark:bg-sky-950/30 dark:border-sky-900/60 dark:text-sky-200',
+                    emerald:'bg-emerald-50 border-emerald-100 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-900/60 dark:text-emerald-200',
+                    amber:'bg-amber-50 border-amber-100 text-amber-800 dark:bg-amber-950/30 dark:border-amber-900/60 dark:text-amber-200'
+                };
                 return `
-                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3 relative group flex flex-col justify-between">
-                        <div class="space-y-2">
-                            <div class="flex justify-between items-start">
-                                <div>
-                                    <span class="px-2 py-0.5 bg-sky-100 text-sky-800 text-2xs font-semibold rounded-md uppercase tracking-wider">${med.date}</span>
-                                    <h4 class="font-bold text-slate-800 text-sm mt-1">${med.title}</h4>
-                                </div>
-                                <div class="flex gap-1">
-                                    <button onclick="openMedicalRecordModal(${med.id})" class="p-1.5 bg-white hover:bg-slate-100 text-slate-600 rounded-lg text-2xs shadow-sm transition" title="Edit">
-                                        <i class="fa-solid fa-pen"></i>
-                                    </button>
-                                    <button onclick="deleteMedicalRecord(${med.id})" class="p-1.5 bg-white hover:bg-rose-50 text-rose-600 rounded-lg text-2xs shadow-sm transition" title="Hapus">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </div>
+                    <article class="medical-record-card p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 flex flex-col">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <span class="inline-flex px-2 py-1 bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200 text-[10px] font-bold rounded-lg">${safe(med.date ? medicalFormatDate(med.date) : 'Tanggal tidak tersedia')}</span>
+                                <h4 class="font-bold text-slate-800 dark:text-white text-sm mt-2 break-words">${safe(med.title || 'Pemeriksaan')}</h4>
                             </div>
-
-                            <div class="text-2xs text-slate-600 space-y-0.5 font-medium">
-                                <div>🏥 <strong>Tempat/Dokter:</strong> ${med.doctor || '-'}</div>
-                                <div>🤰 <strong>Usia Kandungan:</strong> ${med.gestation || '-'}</div>
+                            <div class="flex gap-1 shrink-0">
+                                <button type="button" onclick="openMedicalRecordModal(${JSON.stringify(med.id)})" class="min-w-[40px] min-h-[40px] bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 rounded-xl text-xs shadow-sm" title="Edit catatan"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="deleteMedicalRecord(${JSON.stringify(med.id)})" class="min-w-[40px] min-h-[40px] bg-white dark:bg-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 rounded-xl text-xs shadow-sm" title="Hapus catatan"><i class="fa-solid fa-trash"></i></button>
                             </div>
-
-                            <!-- BBJ, CRL & FL BADGES -->
-                            <div class="grid grid-cols-3 gap-2 pt-1">
-                                <div class="bg-sky-50 p-1.5 rounded-xl border border-sky-100 text-2xs">
-                                    <span class="text-sky-700 font-semibold block">👶 BBJ</span>
-                                    <span class="font-extrabold text-sky-900 text-xs">${med.bbj || '-'}</span>
-                                </div>
-                                <div class="bg-emerald-50 p-1.5 rounded-xl border border-emerald-100 text-2xs">
-                                    <span class="text-emerald-700 font-semibold block" title="Crown-Rump Length">📏 CRL</span>
-                                    <span class="font-extrabold text-emerald-900 text-xs">${med.crl || '-'}</span>
-                                </div>
-                                <div class="bg-amber-50 p-1.5 rounded-xl border border-amber-100 text-2xs">
-                                    <span class="text-amber-700 font-semibold block" title="Femur Length">🦴 FL</span>
-                                    <span class="font-extrabold text-amber-900 text-xs">${med.fl || '-'}</span>
-                                </div>
-                            </div>
-
-                            <p class="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-100 whitespace-pre-line leading-relaxed">${med.notes}</p>
                         </div>
-
-                        ${formattedImgs.length > 0 && formattedImgs[0] ? `
-                            <div class="pt-2 border-t border-slate-200/60 space-y-2">
-                                <div class="relative w-full h-44 rounded-2xl overflow-hidden bg-slate-900 shadow-inner group/img">
-                                    <img src="${activeImg}" alt="USG" onclick="openUsgZoom('${activeImg}', '${med.title}')" class="w-full h-full object-cover cursor-pointer hover:scale-105 transition duration-300">
-                                    
-                                    <div class="absolute bottom-2 left-2 bg-black/60 backdrop-blur-md px-2.5 py-0.5 rounded-full text-white text-3xs font-semibold">
-                                        Foto (${currentSlide + 1}/${formattedImgs.length}) • Klik untuk Zoom
-                                    </div>
-
-                                    ${formattedImgs.length > 1 ? `
-                                        <div class="absolute inset-y-0 inset-x-2 flex justify-between items-center pointer-events-none">
-                                            <button onclick="prevRecordSlide(${med.id}, ${formattedImgs.length})" class="w-7 h-7 bg-black/50 hover:bg-black/80 text-white rounded-full flex items-center justify-center pointer-events-auto transition text-xs shadow">
-                                                <i class="fa-solid fa-chevron-left"></i>
-                                            </button>
-                                            <button onclick="nextRecordSlide(${med.id}, ${formattedImgs.length})" class="w-7 h-7 bg-black/50 hover:bg-black/80 text-white rounded-full flex items-center justify-center pointer-events-auto transition text-xs shadow">
-                                                <i class="fa-solid fa-chevron-right"></i>
-                                            </button>
-                                        </div>
-                                    ` : ''}
+                        <div class="space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                            <div class="break-words"><i class="fa-solid fa-hospital text-slate-400 w-4 mr-1"></i>${safe(med.doctor || 'Dokter / fasilitas belum dicatat')}</div>
+                            <div class="flex flex-wrap items-center gap-1.5"><i class="fa-solid fa-calendar-week text-slate-400 w-4 mr-1"></i><strong>${safe(gestationLabel)}</strong><span class="text-[10px] text-slate-400">· ${safe(sourceLabel)}</span></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            ${measurements.map(item => `<div class="min-w-0 p-2 rounded-xl border ${toneClasses[item.tone]}"><span class="block text-[10px] font-bold opacity-80">${item.label}</span><span class="medical-measurement-value block text-xs sm:text-sm font-extrabold mt-1">${item.value ? safe(item.value) : '—'}</span></div>`).join('')}
+                        </div>
+                        ${med.notes ? `<div class="text-xs text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900/70 p-3 rounded-xl border border-slate-100 dark:border-slate-700 whitespace-pre-line leading-relaxed break-words">${safe(med.notes)}</div>` : ''}
+                        ${formattedImgs.length && activeImg ? `
+                            <div class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2 mt-auto">
+                                <div class="relative w-full h-40 sm:h-48 rounded-xl overflow-hidden bg-slate-900 shadow-inner">
+                                    <img src="${safe(activeImg)}" alt="Foto USG ${safe(med.title || '')}" onclick="openUsgZoom('${safe(activeImg)}', '${safe(med.title || 'Foto USG')}')" class="w-full h-full object-contain cursor-zoom-in">
+                                    <div class="absolute bottom-2 left-2 bg-black/65 px-2.5 py-1 rounded-full text-white text-[10px] font-semibold">Foto ${currentSlide + 1}/${formattedImgs.length} · Ketuk untuk zoom</div>
+                                    ${formattedImgs.length > 1 ? `<div class="absolute inset-y-0 inset-x-2 flex justify-between items-center pointer-events-none"><button type="button" onclick="prevRecordSlide(${JSON.stringify(med.id)}, ${formattedImgs.length})" class="w-9 h-9 bg-black/60 text-white rounded-full flex items-center justify-center pointer-events-auto"><i class="fa-solid fa-chevron-left"></i></button><button type="button" onclick="nextRecordSlide(${JSON.stringify(med.id)}, ${formattedImgs.length})" class="w-9 h-9 bg-black/60 text-white rounded-full flex items-center justify-center pointer-events-auto"><i class="fa-solid fa-chevron-right"></i></button></div>` : ''}
                                 </div>
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
+                            </div>` : ''}
+                    </article>`;
             }).join('');
         }
 
@@ -8759,80 +8813,172 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             renderMedicalRecords();
         }
 
-        function openMedicalRecordModal(id = null) {
-            const form = document.getElementById('medical-record-form');
-            form.reset();
+        function updateMedicalGestationPreview() {
+            const dateInput = document.getElementById('form-med-date');
+            const gestationInput = document.getElementById('form-med-gestation');
+            const manualToggle = document.getElementById('form-med-use-clinical-gestation');
+            const badge = document.getElementById('medical-gestation-source-badge');
+            const help = document.getElementById('medical-gestation-help');
+            if (!dateInput || !gestationInput || !manualToggle) return;
+            const manual = manualToggle.checked;
+            gestationInput.readOnly = !manual;
+            gestationInput.classList.toggle('opacity-70', !manual);
+            if (badge) badge.textContent = manual ? 'Catatan dokter / manual' : 'Otomatis dari HPHT';
 
-            if (id) {
-                const med = appState.medicalRecords.find(m => m.id === id);
-                if (med) {
-                    document.getElementById('modal-medical-title').innerText = "Edit Catatan Medis & USG";
-                    document.getElementById('form-med-id').value = med.id;
-                    document.getElementById('form-med-date').value = med.date || '';
-                    document.getElementById('form-med-title').value = med.title || '';
-                    document.getElementById('form-med-doctor').value = med.doctor || '';
-                    document.getElementById('form-med-gestation').value = med.gestation || '';
-                    document.getElementById('form-med-bbj').value = med.bbj || '';
-                    document.getElementById('form-med-crl').value = med.crl || '';
-                    document.getElementById('form-med-fl').value = med.fl || '';
-                    document.getElementById('form-med-notes').value = med.notes || '';
-                    
-                    let imgsStr = '';
-                    if (med.images && Array.isArray(med.images)) imgsStr = med.images.join('\n');
-                    else if (med.imageUrl) imgsStr = med.imageUrl;
-                    document.getElementById('form-med-image').value = imgsStr;
-                }
-            } else {
-                document.getElementById('modal-medical-title').innerText = "Tambah Catatan Medis & USG Baru";
-                document.getElementById('form-med-id').value = "";
-                document.getElementById('form-med-date').value = getLocalDateKey();
+            if (manual) {
+                if (help) help.textContent = 'Masukkan usia sesuai penetapan dokter, misalnya 32 minggu 4 hari. Nilai ini akan disimpan sebagai catatan klinis.';
+                return;
             }
 
-            document.getElementById('modal-medical-record').classList.remove('hidden');
+            const dateKey = dateInput.value;
+            const originalDate = dateInput.dataset.originalDate || '';
+            const originalDays = dateInput.dataset.originalGestationDays || '';
+            const isUnchangedSnapshot = originalDate === dateKey && originalDays !== '';
+            if (isUnchangedSnapshot) {
+                gestationInput.value = formatGestationDays(Number(originalDays));
+                if (help) help.textContent = 'Mempertahankan snapshot usia kehamilan yang tersimpan pada catatan ini, meskipun pengaturan HPHT saat ini berubah.';
+                return;
+            }
+            if (!appState.hpht) {
+                gestationInput.value = '';
+                if (help) help.textContent = 'HPHT belum diatur. Aktifkan opsi catatan dokter untuk memasukkan usia kehamilan manual, atau atur HPHT di Dashboard Kehamilan.';
+                return;
+            }
+            if (!dateKey || !isValidPregnancyDate(dateKey)) {
+                gestationInput.value = '';
+                if (help) help.textContent = 'Pilih tanggal pemeriksaan yang valid untuk menghitung usia kehamilan.';
+                return;
+            }
+            const days = calculateMedicalGestationDays(dateKey);
+            if (days === null) {
+                gestationInput.value = '';
+                if (help) help.textContent = 'Tanggal pemeriksaan tidak boleh lebih awal daripada HPHT. Periksa tanggal atau gunakan penetapan usia dari dokter bila ada koreksi penanggalan klinis.';
+                return;
+            }
+            gestationInput.value = formatGestationDays(days);
+            if (help) help.textContent = `Dihitung otomatis: ${formatGestationDays(days)} sejak HPHT ${medicalFormatDate(appState.hpht)}.`;
+        }
+
+        function toggleMedicalClinicalGestation() {
+            const dateInput = document.getElementById('form-med-date');
+            if (dateInput) { delete dateInput.dataset.originalDate; delete dateInput.dataset.originalGestationDays; }
+            updateMedicalGestationPreview();
+        }
+
+        function openMedicalRecordModal(id = null) {
+            const form = document.getElementById('medical-record-form');
+            if (!form) return;
+            form.reset();
+            const dateInput = document.getElementById('form-med-date');
+            const gestationInput = document.getElementById('form-med-gestation');
+            const manualToggle = document.getElementById('form-med-use-clinical-gestation');
+            dateInput.dataset.originalDate = '';
+            dateInput.dataset.originalGestationDays = '';
+
+            const med = id != null ? (appState.medicalRecords || []).find(m => String(m.id) === String(id)) : null;
+            if (med) {
+                document.getElementById('modal-medical-title').innerText = 'Edit Catatan Medis & USG';
+                document.getElementById('form-med-id').value = med.id;
+                dateInput.value = med.date || '';
+                document.getElementById('form-med-title').value = med.title || '';
+                document.getElementById('form-med-doctor').value = med.doctor || '';
+                document.getElementById('form-med-bbj').value = med.bbj || '';
+                document.getElementById('form-med-crl').value = med.crl || '';
+                document.getElementById('form-med-fl').value = med.fl || '';
+                document.getElementById('form-med-notes').value = med.notes || '';
+                const imgsStr = Array.isArray(med.images) ? med.images.join('\n') : (med.imageUrl || '');
+                document.getElementById('form-med-image').value = imgsStr;
+
+                const isClinical = med.gestationSource === 'clinical' || (!med.gestationSource && !!med.gestation);
+                manualToggle.checked = isClinical;
+                gestationInput.value = med.gestation || '';
+                if (!isClinical && med.gestationDays != null && med.date) {
+                    dateInput.dataset.originalDate = med.date;
+                    dateInput.dataset.originalGestationDays = String(med.gestationDays);
+                }
+                updateMedicalGestationPreview();
+            } else {
+                document.getElementById('modal-medical-title').innerText = 'Tambah Catatan Medis & USG Baru';
+                document.getElementById('form-med-id').value = '';
+                dateInput.value = getLocalDateKey();
+                manualToggle.checked = !appState.hpht;
+                gestationInput.value = '';
+                updateMedicalGestationPreview();
+            }
+            const modal = document.getElementById('modal-medical-record');
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
         }
 
         function closeMedicalRecordModal() {
-            document.getElementById('modal-medical-record').classList.add('hidden');
+            const modal = document.getElementById('modal-medical-record');
+            if (modal) modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
         }
 
         function saveMedicalRecordForm(event) {
             event.preventDefault();
+            if (!Array.isArray(appState.medicalRecords)) appState.medicalRecords = [];
             const id = document.getElementById('form-med-id').value;
             const date = document.getElementById('form-med-date').value;
             const title = document.getElementById('form-med-title').value.trim();
             const doctor = document.getElementById('form-med-doctor').value.trim();
-            const gestation = document.getElementById('form-med-gestation').value.trim();
+            const manual = document.getElementById('form-med-use-clinical-gestation').checked;
+            let gestation = '';
+            let gestationDays = null;
+            let gestationSource = manual ? 'clinical' : 'hpht';
             const bbj = document.getElementById('form-med-bbj').value.trim();
             const crl = document.getElementById('form-med-crl').value.trim();
             const fl = document.getElementById('form-med-fl').value.trim();
             const notes = document.getElementById('form-med-notes').value.trim();
             const rawImages = document.getElementById('form-med-image').value;
-
             const images = rawImages.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
 
-            if (id) {
-                const idx = appState.medicalRecords.findIndex(m => m.id == id);
-                if (idx !== -1) {
-                    appState.medicalRecords[idx] = { id: Number(id), date, title, doctor, gestation, bbj, crl, fl, notes, images };
+            if (!isValidPregnancyDate(date)) return alert('Tanggal pemeriksaan tidak valid.');
+            if (!title) return alert('Judul / keterangan kunjungan wajib diisi.');
+
+            if (manual) {
+                gestation = document.getElementById('form-med-gestation').value.trim();
+                gestationDays = parseGestationToDays(gestation);
+                if (!gestation || gestationDays === null || gestationDays < 0) {
+                    return alert('Isi usia kehamilan sesuai catatan dokter, misalnya 32 minggu 4 hari.');
                 }
+                gestation = formatGestationDays(gestationDays);
             } else {
-                appState.medicalRecords.unshift({ id: Date.now(), date, title, doctor, gestation, bbj, crl, fl, notes, images });
+                gestationDays = calculateMedicalGestationDays(date);
+                if (gestationDays === null) {
+                    return alert(appState.hpht ? 'Tanggal pemeriksaan tidak boleh lebih awal daripada HPHT.' : 'HPHT belum diatur. Atur HPHT atau aktifkan opsi usia berdasarkan catatan dokter.');
+                }
+                gestation = formatGestationDays(gestationDays);
+            }
+
+            const idValue = id ? (Number.isNaN(Number(id)) ? id : Number(id)) : Date.now();
+            const record = { id:idValue, date, title, doctor, gestation, gestationDays, gestationSource, bbj, crl, fl, notes, images };
+            if (id) {
+                const idx = appState.medicalRecords.findIndex(m => String(m.id) === String(id));
+                if (idx !== -1) appState.medicalRecords[idx] = { ...appState.medicalRecords[idx], ...record };
+                else appState.medicalRecords.unshift(record);
+            } else {
+                appState.medicalRecords.unshift(record);
             }
 
             renderMedicalRecords();
+            if (typeof renderMedicalChart === 'function') renderMedicalChart();
             saveToLocalStorage();
             closeMedicalRecordModal();
         }
 
         function deleteMedicalRecord(id) {
-            if (confirm("Hapus catatan medis ini?")) {
-                appState.medicalRecords = appState.medicalRecords.filter(m => m.id !== id);
+            if (confirm('Hapus catatan medis ini?')) {
+                appState.medicalRecords = (appState.medicalRecords || []).filter(m => String(m.id) !== String(id));
+                delete recordSlideIndexes[id];
                 renderMedicalRecords();
+                if (typeof renderMedicalChart === 'function') renderMedicalChart();
                 saveToLocalStorage();
             }
         }
 
-        function openUsgZoom(url, title) {
+                function openUsgZoom(url, title) {
             document.getElementById('zoom-usg-img').src = url;
             document.getElementById('zoom-usg-title').innerText = title || 'Preview Foto USG';
             document.getElementById('modal-usg-zoom').classList.remove('hidden');
@@ -8847,12 +8993,11 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             let raw = original.replace(/\s/g, '').replace(/[^0-9.,-]/g, '');
             if (!raw) return null;
             if (indicator === 'bbj') {
-                // Indonesian BBJ commonly uses dot as thousands separator (e.g. 1.850 gram).
+                // BBJ: titik/ribuan Indonesia (2.254) dan desimal dengan koma tetap dibaca konsisten.
                 if (/^-?\d{1,3}(?:\.\d{3})+$/.test(raw)) raw = raw.replace(/\./g, '');
                 else if (/^-?\d{1,3}(?:,\d{3})+$/.test(raw)) raw = raw.replace(/,/g, '');
                 else raw = raw.replace(/,/g, '.');
             } else {
-                // Normalize CRL/FL to cm so entries written in mm and cm share one axis.
                 if (raw.includes(',') && raw.includes('.')) raw = raw.replace(/\./g, '').replace(',', '.');
                 else raw = raw.replace(',', '.');
             }
@@ -8862,104 +9007,153 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             return n;
         }
 
-        // FUNGSI RENDER GRAFIK PERTUMBUHAN JANIN - GABUNGAN 3 INDIKATOR (6.13.7)
-        // BBJ menggunakan sumbu kiri; CRL dan FL menggunakan sumbu kanan.
+        function setMedicalGrowthIndicator(indicator) {
+            if (!['bbj','crl','fl'].includes(indicator)) return;
+            medicalGrowthIndicator = indicator;
+            document.querySelectorAll('[data-medical-indicator]').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.medicalIndicator === indicator));
+            });
+            if (typeof renderMedicalChart === 'function') renderMedicalChart();
+        }
+
         function renderMedicalChart() {
             if (!isUiSectionVisible('sec-medis')) return;
             const canvas = document.getElementById('medicalGrowthChart');
             const emptyState = document.getElementById('medical-chart-empty');
+            const summary = document.getElementById('medical-growth-summary');
+            const description = document.getElementById('medical-growth-description');
             if (!canvas) return;
 
-            const records = (appState.medicalRecords || [])
-                .map(r => ({ ...r, _gestationDays: parseGestationToDays(r.gestation) }))
-                .filter(r => r._gestationDays !== null && ['bbj','crl','fl'].some(k => r[k] !== undefined && r[k] !== null && String(r[k]).trim() !== ''))
-                .sort((a,b) => a._gestationDays - b._gestationDays || (parseLocalDateValue(a.date) - parseLocalDateValue(b.date)));
+            const indicator = ['bbj','crl','fl'].includes(medicalGrowthIndicator) ? medicalGrowthIndicator : 'bbj';
+            const config = {
+                bbj: { label:'Berat Badan Janin (BBJ)', short:'BBJ', unit:'gram', color:'#0284c7', decimals:0 },
+                crl: { label:'Crown-Rump Length (CRL)', short:'CRL', unit:'cm', color:'#059669', decimals:2 },
+                fl: { label:'Femur Length (FL)', short:'FL', unit:'cm', color:'#d97706', decimals:2 }
+            }[indicator];
+            const allRecords = Array.isArray(appState.medicalRecords) ? appState.medicalRecords : [];
+            const points = allRecords.map(record => {
+                const days = getMedicalRecordGestationDays(record);
+                const value = parseMedicalMeasurement(record[indicator], indicator);
+                return { record, days, value };
+            }).filter(point => Number.isFinite(point.days) && point.days >= 0 && Number.isFinite(point.value))
+              .sort((a,b) => a.days - b.days || String(a.record.date || '').localeCompare(String(b.record.date || '')));
 
-            if (!records.length) {
-                if (emptyState) { emptyState.classList.remove('hidden'); emptyState.innerText = 'Belum ada data BBJ / CRL / FL dengan usia kehamilan yang dapat dibaca.'; }
+            document.querySelectorAll('[data-medical-indicator]').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.medicalIndicator === indicator));
+            });
+            if (description) description.textContent = `${config.label} · setiap titik mengikuti usia kehamilan saat pemeriksaan; angka asli tersedia saat titik disentuh atau diarahkan.`;
+
+            if (!points.length) {
+                if (summary) summary.innerHTML = `<span class="text-slate-500">0 titik pengukuran ${config.short}</span>`;
+                if (emptyState) {
+                    emptyState.classList.remove('hidden');
+                    emptyState.innerHTML = `<div><i class="fa-solid fa-chart-simple text-2xl mb-2 block opacity-60"></i>Belum ada data ${config.short} yang dapat diplot.<br><span class="text-[10px] not-italic">Isi ${config.short} pada Catatan Medis & USG.</span></div>`;
+                }
                 if (medicalGrowthChartInstance) { medicalGrowthChartInstance.destroy(); medicalGrowthChartInstance = null; }
                 return;
             }
             if (emptyState) emptyState.classList.add('hidden');
 
-            const labels = records.map(r => `${Math.floor(r._gestationDays / 7)} mgg ${r._gestationDays % 7} hr`);
-            const dataBBJ = records.map(r => parseMedicalMeasurement(r.bbj, 'bbj'));
-            const dataCRL = records.map(r => parseMedicalMeasurement(r.crl, 'crl'));
-            const dataFL = records.map(r => parseMedicalMeasurement(r.fl, 'fl'));
+            const latest = [...points].sort((a,b) => String(b.record.date || '').localeCompare(String(a.record.date || '')))[0];
+            const latestRaw = String(latest.record[indicator] || `${latest.value} ${config.unit}`);
+            if (summary) summary.innerHTML = `<span class="inline-flex items-center gap-1.5 text-slate-500"><span class="w-2 h-2 rounded-full" style="background:${config.color}"></span>${points.length} titik ${config.short}</span><span class="font-bold text-slate-700 dark:text-slate-200">Terbaru: ${kptEscapeHtml(latestRaw)} <span class="font-normal text-slate-400">· ${kptEscapeHtml(medicalFormatDate(latest.record.date))}</span></span>`;
+
+            const xValues = points.map(point => point.days / 7);
+            const yValues = points.map(point => point.value);
+            const minX = Math.max(0, Math.floor(Math.min(...xValues) - (points.length === 1 ? 2 : 1)));
+            const maxX = Math.ceil(Math.max(...xValues) + (points.length === 1 ? 2 : 1));
+            const minYValue = Math.min(...yValues), maxYValue = Math.max(...yValues);
+            const yRange = maxYValue - minYValue;
+            const yPadding = yRange > 0 ? yRange * .12 : Math.max(Math.abs(maxYValue) * .1, indicator === 'bbj' ? 100 : .1);
+            const yMin = Math.max(0, minYValue - yPadding);
+            const yMax = maxYValue + yPadding;
+            const numberFormat = new Intl.NumberFormat('id-ID', { minimumFractionDigits:0, maximumFractionDigits:config.decimals });
+            const dateFormat = value => {
+                const date = parseLocalDateValue(value);
+                return value && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' }) : 'Tanggal tidak tersedia';
+            };
+            const dataset = {
+                label: config.label,
+                data: points.map(point => ({ x:point.days / 7, y:point.value, record:point.record, rawValue:String(point.record[indicator] || '') })),
+                parsing: { xAxisKey:'x', yAxisKey:'y' },
+                borderColor: config.color,
+                backgroundColor: config.color,
+                pointBackgroundColor: config.color,
+                pointBorderColor: document.body.classList.contains('dark-mode') ? '#0f172a' : '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointHitRadius: 12,
+                borderWidth: 2,
+                tension: 0,
+                fill: false,
+                showLine: points.length > 1
+            };
             const isDark = document.body.classList.contains('dark-mode');
             const textColor = isDark ? '#cbd5e1' : '#475569';
             const mutedColor = isDark ? '#94a3b8' : '#64748b';
             const gridColor = isDark ? 'rgba(148,163,184,.20)' : 'rgba(100,116,139,.16)';
             const tooltipBg = isDark ? '#0f172a' : '#ffffff';
             const tooltipText = isDark ? '#f8fafc' : '#0f172a';
-
-            const data = {
-                labels,
-                datasets: [
-                    {
-                        label: 'Berat Janin (gram)', data: dataBBJ,
-                        borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,.10)',
-                        borderWidth: 2.5, pointBackgroundColor: '#38bdf8', pointBorderColor: isDark ? '#0f172a' : '#ffffff',
-                        pointBorderWidth: 1.5, pointRadius: 4, pointHoverRadius: 6,
-                        yAxisID: 'y', tension: .28, fill: true, spanGaps: false
-                    },
-                    {
-                        label: 'Panjang CRL (cm)', data: dataCRL,
-                        borderColor: '#34d399', backgroundColor: 'transparent',
-                        borderWidth: 2.5, pointBackgroundColor: '#34d399', pointBorderColor: isDark ? '#0f172a' : '#ffffff',
-                        pointBorderWidth: 1.5, pointRadius: 4, pointHoverRadius: 6,
-                        yAxisID: 'y1', tension: .28, borderDash: [6,4], fill: false, spanGaps: false
-                    },
-                    {
-                        label: 'Panjang FL (cm)', data: dataFL,
-                        borderColor: '#fbbf24', backgroundColor: 'transparent',
-                        borderWidth: 2.5, pointBackgroundColor: '#fbbf24', pointBorderColor: isDark ? '#0f172a' : '#ffffff',
-                        pointBorderWidth: 1.5, pointRadius: 4, pointHoverRadius: 6,
-                        yAxisID: 'y1', tension: .28, borderDash: [2,3], fill: false, spanGaps: false
-                    }
-                ]
-            };
-            const options = {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
-                plugins: {
-                    legend: { display: true, position: 'top', labels: { color: textColor, boxWidth: 12, boxHeight: 3, padding: 14, font: { size: 11, weight: '600' } } },
-                    tooltip: {
-                        backgroundColor: tooltipBg, titleColor: tooltipText, bodyColor: tooltipText,
-                        borderColor: isDark ? '#475569' : '#cbd5e1', borderWidth: 1, padding: 10,
-                        callbacks: { title: items => items.length ? `Usia kehamilan ${labels[items[0].dataIndex]}` : '' }
+            const chartData = { datasets:[dataset] };
+            const chartOptions = {
+                responsive:true,
+                maintainAspectRatio:false,
+                animation:{ duration:220 },
+                interaction:{ mode:'nearest', intersect:false, axis:'xy' },
+                plugins:{
+                    legend:{ display:false },
+                    tooltip:{
+                        backgroundColor:tooltipBg,
+                        titleColor:tooltipText,
+                        bodyColor:tooltipText,
+                        borderColor:isDark ? '#475569' : '#cbd5e1',
+                        borderWidth:1,
+                        padding:10,
+                        displayColors:false,
+                        callbacks:{
+                            title: items => {
+                                const record = items.length ? items[0].raw.record : null;
+                                return record ? `${dateFormat(record.date)} · ${formatGestationDays(getMedicalRecordGestationDays(record))}` : '';
+                            },
+                            label: item => {
+                                const raw = item.raw.rawValue || numberFormat.format(item.parsed.y);
+                                return `${config.short}: ${raw}`;
+                            },
+                            afterLabel: item => item.raw.rawValue && /mm\b/i.test(item.raw.rawValue) && indicator !== 'bbj'
+                                ? `Posisi grafik dinormalisasi ke ${numberFormat.format(item.parsed.y)} cm` : ''
+                        }
                     }
                 },
-                scales: {
-                    x: {
-                        grid: { display: false },
-                        ticks: { color: mutedColor, maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 10 } },
-                        title: { display: true, text: 'Usia kehamilan', color: textColor, font: { size: 11, weight: '600' } },
-                        border: { color: gridColor }
+                scales:{
+                    x:{
+                        type:'linear',
+                        min:minX,
+                        max:maxX,
+                        grid:{ color:gridColor, drawTicks:true },
+                        ticks:{ color:mutedColor, maxRotation:0, autoSkip:true, maxTicksLimit:window.innerWidth < 640 ? 5 : 9, stepSize:1, font:{ size:window.innerWidth < 640 ? 9 : 10 }, callback:value => `${numberFormat.format(value)} mgg` },
+                        title:{ display:true, text:'Usia kehamilan saat pemeriksaan', color:textColor, font:{ size:10, weight:'600' } },
+                        border:{ color:gridColor }
                     },
-                    y: {
-                        type: 'linear', display: true, position: 'left', beginAtZero: true,
-                        title: { display: true, text: 'Berat (gram)', color: '#38bdf8', font: { size: 10, weight: '600' } },
-                        ticks: { color: mutedColor, font: { size: 10 } },
-                        grid: { color: gridColor }, border: { color: gridColor }
-                    },
-                    y1: {
-                        type: 'linear', display: true, position: 'right', beginAtZero: true,
-                        title: { display: true, text: 'Panjang (cm)', color: '#34d399', font: { size: 10, weight: '600' } },
-                        ticks: { color: mutedColor, font: { size: 10 } },
-                        grid: { drawOnChartArea: false }, border: { color: gridColor }
+                    y:{
+                        type:'linear',
+                        min:yMin,
+                        max:yMax,
+                        grid:{ color:gridColor },
+                        ticks:{ color:mutedColor, maxTicksLimit:6, font:{ size:10 }, callback:value => `${numberFormat.format(value)}${indicator === 'bbj' ? '' : ''}` },
+                        title:{ display:true, text:config.unit, color:config.color, font:{ size:10, weight:'700' } },
+                        border:{ color:gridColor }
                     }
                 }
             };
 
             const ctx = canvas.getContext('2d');
             if (medicalGrowthChartInstance) {
-                medicalGrowthChartInstance.data = data;
-                medicalGrowthChartInstance.options = options;
+                medicalGrowthChartInstance.data = chartData;
+                medicalGrowthChartInstance.options = chartOptions;
                 medicalGrowthChartInstance.update('none');
             } else {
-                medicalGrowthChartInstance = new Chart(ctx, { type: 'line', data, options });
+                medicalGrowthChartInstance = new Chart(ctx, { type:'line', data:chartData, options:chartOptions });
             }
         }
 
