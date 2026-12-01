@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-    <!-- Keluarga Pohon Teduh 6.13.42 — Budget Save Flow Fix -->
+    <!-- Keluarga Pohon Teduh 6.13.43 — Budget Form Simplification -->
 <html lang="id">
 <head>
     <!-- Firebase App (Core) & Realtime Database SDK -->
@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="application-version" content="6.13.42">
+    <meta name="application-version" content="6.13.43">
     <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1CYC2fUamhaVstC_ieZzuTZSJ6s3Ibh1c">
     <title>Keluarga Pohon Teduh - Baby &amp; Household Planner</title>
     <!-- Tailwind CSS CDN: dark variants follow the in-app theme toggle -->
@@ -32,6 +32,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
+        /* 6.13.43 — Budget form: one clear acquisition workflow, compact on phone and PC. */
+        #modal-shopping-item #shopping-fulfillment-editor summary { min-height: 36px; }
+        #modal-shopping-item #shopping-fulfillment-editor details[open] summary { margin-bottom: 2px; }
+        #modal-shopping-item #shopping-fulfillment-editor input,
+        #modal-shopping-item #shopping-fulfillment-editor select { min-width: 0; }
+        #modal-shopping-item #shopping-fulfillment-editor .grid { align-items: end; }
+        @media (max-width: 480px) {
+            #modal-shopping-item > div { padding: 1rem !important; }
+            #modal-shopping-item #shopping-fulfillment-editor { font-size: 12px; }
+            #modal-shopping-item #shopping-fulfillment-editor .grid { gap: .5rem; }
+        }
+
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
         }
@@ -5973,7 +5985,8 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                 <i class="fa-solid fa-xmark"></i>
             </button>
 
-            <h2 id="modal-shopping-title" class="text-lg font-bold text-slate-800">Tambah Item Belanja</h2>
+            <h2 id="modal-shopping-title" class="text-lg font-bold text-slate-800">Tambah Kebutuhan</h2>
+            <p class="text-xs text-slate-500 leading-relaxed">Catat barang yang dibutuhkan, jumlahnya, dan pilihan produk. Setelah disimpan, pembelian atau hadiah bisa dicatat pada bagian <b>Pembelian & Hadiah</b>.</p>
 
             <form id="shopping-item-form" onsubmit="saveShoppingItemForm(event)" class="space-y-3 text-xs">
                 <input type="hidden" id="form-item-id">
@@ -6002,7 +6015,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                     <div><label class="font-semibold text-slate-700">Satuan</label><input type="text" id="form-item-unit" list="shopping-unit-list" placeholder="pcs / set / pak" class="w-full mt-1 p-2.5 min-h-[42px] border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none"><datalist id="shopping-unit-list"><option value="pcs"><option value="buah"><option value="unit"><option value="set"><option value="pasang"><option value="pak"><option value="paket"><option value="box"><option value="botol"><option value="ml"><option value="liter"><option value="gram"><option value="kg"></datalist></div>
                 </div>
                 <input type="hidden" id="form-item-qty">
-                <label class="flex items-start gap-2 text-2xs text-slate-600"><input type="checkbox" id="form-item-unit-pricing" class="mt-0.5 accent-sky-600"><span>Harga alternatif adalah <b>harga per satuan</b> (estimasi otomatis dikalikan jumlah). Untuk item lama, biarkan tidak dicentang agar estimasi lama tetap utuh.</span></label>
+                <label class="flex items-start gap-2 text-2xs text-slate-600"><input type="checkbox" id="form-item-unit-pricing" onchange="updateShoppingPricingLabels()" class="mt-0.5 accent-sky-600"><span id="shopping-pricing-mode-help">Harga pilihan produk adalah harga per satuan. Total estimasi akan dihitung otomatis dari jumlah kebutuhan.</span></label>
 
                 <div class="rounded-2xl border border-sky-100 bg-sky-50/50 p-3 space-y-3">
                     <div class="flex items-start justify-between gap-2">
@@ -6014,38 +6027,37 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                     <p class="text-2xs text-slate-500">Setiap merek punya harga dan tautan sendiri. Pilih satu sebagai pilihan utama agar hanya satu estimasi yang dihitung dalam Ringkasan Anggaran. Alternatif lain hanya untuk perbandingan.</p>
                 </div>
 
-                <div id="shopping-legacy-actual-fields" class="grid grid-cols-2 gap-3">
-                    <div><label class="font-semibold text-slate-700">Realisasi historis (Rp)</label><input type="number" id="form-item-actual" min="0" step="1" placeholder="0" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none"><p class="text-[10px] text-slate-400 mt-1">Dipertahankan untuk data lama.</p></div>
-                    <div><label class="font-semibold text-slate-700">Tanggal historis</label><input type="date" id="form-item-purchase-date" class="w-full mt-1 p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none"></div>
+                <!-- Legacy values remain in hidden fields for compatibility; users now manage acquisitions below. -->
+                <div id="shopping-legacy-actual-fields" class="hidden" aria-hidden="true">
+                    <input type="number" id="form-item-actual" min="0" step="1" value="0">
+                    <input type="date" id="form-item-purchase-date">
+                </div>
+                <div id="shopping-fulfillment-placeholder" class="hidden rounded-xl border border-dashed border-sky-200 bg-sky-50/60 p-3 text-xs text-sky-800 leading-relaxed">
+                    <i class="fa-solid fa-circle-info mr-1"></i>Setelah kebutuhan ini disimpan, buka <b>Edit</b> untuk mencatat setiap pembelian atau hadiah pada bagian <b>Pembelian & Hadiah</b>.
                 </div>
                 <div id="shopping-fulfillment-editor" class="hidden"></div>
 
-                <div>
-                    <label class="font-semibold text-slate-700">Status Item</label>
+                <div id="shopping-item-status-row">
+                    <label class="font-semibold text-slate-700">Prioritas kebutuhan</label>
                     <select id="form-item-status" onchange="toggleShoppingAcquisitionFields()" class="w-full mt-1 p-2.5 min-h-[44px] border border-slate-200 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none bg-white font-semibold">
                         <option value="Prioritas">🚨 Prioritas</option>
                         <option value="Opsional">⏳ Opsional</option>
-                        <option value="Selesai">✅ Selesai dipenuhi</option>
                     </select>
+                    <p class="text-[10px] text-slate-400 mt-1">Status akan berubah otomatis menjadi sudah dipenuhi setelah seluruh jumlah kebutuhan tercatat.</p>
+                </div>
+                <div id="shopping-item-complete-note" class="hidden rounded-xl border border-emerald-100 bg-emerald-50/70 p-3 text-xs text-emerald-800 leading-relaxed">
+                    <i class="fa-solid fa-circle-check mr-1"></i><b>Kebutuhan ini sudah terpenuhi.</b> Jumlah yang didapat sudah mencukupi kebutuhan. Untuk mengubah progres, sesuaikan jumlah atau catatan pada bagian Pembelian & Hadiah.
                 </div>
 
-                <div id="shopping-acquisition-panel" class="hidden rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3 space-y-3">
-                    <div><label class="font-semibold text-slate-700">Cara memperoleh</label>
-                        <select id="form-item-acquisition-type" onchange="toggleShoppingAcquisitionFields()" class="w-full mt-1 p-2.5 min-h-[44px] border border-slate-200 rounded-xl bg-white font-semibold text-slate-800">
-                            <option value="purchase">🛍️ Dibeli</option>
-                            <option value="gift">🎁 Hadiah</option>
-                        </select>
-                    </div>
-                    <div id="shopping-gift-details" class="hidden space-y-2 rounded-xl border border-emerald-200 bg-white/80 p-3">
-                        <div class="text-xs font-bold text-emerald-800"><i class="fa-solid fa-gift mr-1"></i> Detail hadiah</div>
-                        <div><label class="font-semibold text-slate-700">Pemberi hadiah <span class="font-normal text-slate-400">(opsional)</span></label><input type="text" id="form-item-gift-from" maxlength="120" placeholder="Nama keluarga/teman" class="w-full mt-1 p-2.5 min-h-[42px] border border-slate-200 rounded-xl bg-white text-slate-800"></div>
-                        <p class="text-[10px] text-emerald-800 leading-relaxed">Pengeluaran aktual otomatis menjadi Rp0. Tanggal di atas akan dicatat sebagai tanggal diterima.</p>
-                    </div>
+                <!-- Hidden compatibility controls for records created by the previous form. -->
+                <div id="shopping-acquisition-panel" class="hidden" aria-hidden="true">
+                    <select id="form-item-acquisition-type"><option value="purchase">Dibeli</option><option value="gift">Hadiah</option></select>
+                    <div id="shopping-gift-details"><input type="text" id="form-item-gift-from"></div>
                 </div>
 
                 <div class="pt-3 flex justify-end gap-2">
-                    <button type="button" onclick="closeShoppingItemModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">Batal</button>
-                    <button type="submit" class="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl">Simpan Barang</button>
+                    <button type="button" onclick="closeShoppingItemModal()" class="min-h-[44px] px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">Batal</button>
+                    <button type="submit" class="min-h-[44px] px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl"><span id="shopping-item-save-label">Simpan Item</span></button>
                 </div>
             </form>
         </div>
@@ -9471,7 +9483,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             saveToLocalStorage();
         }
 
-        // 6.13.42 — Budget save-flow fix; alternatives, fulfillment drafts and compact overview.
+        // 6.13.43 — Simplified budget form; one clear acquisition workflow for all family users.
         function splitLegacyShoppingValues(raw) {
             return String(raw || '').split(/\s*\n+\s*|\s*,\s*|\s+\/\/\s+/).map(v => v.trim()).filter(Boolean);
         }
@@ -9511,7 +9523,11 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             return getShoppingFulfillments(item).reduce((sum, f) => sum + Math.max(0, Number(f.quantity) || 0), 0);
         }
         function getShoppingActual(item) {
-            if (Array.isArray(item?.fulfillments)) return getShoppingFulfillments(item).reduce((sum, f) => sum + (f.type === 'purchase' ? Math.max(0, Number(f.totalPaid) || 0) : 0), 0);
+            if (Array.isArray(item?.fulfillments)) {
+                const legacyCarryForward = Math.max(0, Number(item.legacyActual) || 0);
+                const newPurchases = getShoppingFulfillments(item).reduce((sum, f) => sum + (f.type === 'purchase' ? Math.max(0, Number(f.totalPaid) || 0) : 0), 0);
+                return legacyCarryForward + newPurchases;
+            }
             return Number(item?.actual || 0) || 0;
         }
         function getShoppingItemEstimate(item) {
@@ -9532,16 +9548,35 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             const host = document.getElementById('shopping-fulfillment-editor');
             if (!host) return;
             if (!item) { host.innerHTML = ''; host.classList.add('hidden'); return; }
-            const records = getShoppingFulfillments(item);
-            const fulfilled = getShoppingFulfilledQty(item);
+            let records = getShoppingFulfillments(item);
+            const parsed = parseLegacyShoppingQty(item.qty);
+            const required = Number(item.quantityRequired) || parsed.quantity;
+            const unit = item.quantityUnit || parsed.unit || 'unit';
+            const legacyCompleted = !!item.done && !Array.isArray(item.fulfillments);
+            // Display a read-only representation of the old completion without mutating
+            // appState just by opening the form. It is converted only on the next save.
+            if (legacyCompleted) {
+                const legacyType = item.acquisitionType === 'gift' ? 'gift' : (Number(item.actual || 0) > 0 ? 'purchase' : 'legacy');
+                records = [{ id: `legacy-${item.id}`, type: 'legacy', sourceType: legacyType, quantity: Number(item.quantityRequired) || parsed.quantity, totalPaid: Number(item.actual || 0), date: item.purchaseDate || '', giftFrom: item.giftFrom || '', migrated: true }];
+            }
+            const fulfilled = legacyCompleted ? (Number(item.quantityRequired) || parsed.quantity) : getShoppingFulfilledQty(item);
             host.dataset.dirty = 'false';
             host.classList.remove('hidden');
-            host.innerHTML = `<details class="rounded-xl border border-slate-200 bg-slate-50 p-3"><summary class="cursor-pointer select-none font-bold text-slate-700">Riwayat pemenuhan <span class="ml-1 text-slate-500 font-medium">${fulfilled}/${Number(item.quantityRequired || parseLegacyShoppingQty(item.qty).quantity)} ${kptEscapeHtml(item.quantityUnit || parseLegacyShoppingQty(item.qty).unit)}</span></summary>
-                <div class="mt-3 space-y-2">${item.quantityReviewRequired ? '<p class="rounded-lg bg-amber-50 text-amber-800 p-2 text-2xs">Jumlah dari format lama belum dapat dibaca otomatis. Tinjau jumlah dan satuan pada form item terlebih dahulu.</p>' : ''}${records.length ? records.map((f,idx)=>`<div class="flex items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 p-2"><div class="min-w-0"><div class="font-semibold text-slate-700">${Number(f.quantity)||0} ${kptEscapeHtml(item.quantityUnit || 'unit')} · ${f.type==='gift'?'Hadiah':(f.type==='legacy'?'Riwayat lama':'Dibeli')}</div><div class="text-2xs text-slate-500">${kptEscapeHtml(f.date || 'Tanggal tidak dicatat')}${f.giftFrom ? ' · dari '+kptEscapeHtml(f.giftFrom):''} ${f.type==='purchase'?'· Rp '+(Number(f.totalPaid)||0).toLocaleString('id-ID'):''}</div></div><div class="flex gap-1 shrink-0"><button type="button" onclick="editShoppingFulfillment('${String(item.id)}','${String(f.id)}')" class="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 text-slate-600" title="Edit"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="deleteShoppingFulfillment('${String(item.id)}','${String(f.id)}')" class="min-h-[34px] min-w-[34px] rounded-lg bg-rose-50 text-rose-600" title="Hapus"><i class="fa-solid fa-trash"></i></button></div></div>`).join('') : '<p class="text-xs text-slate-500">Belum ada riwayat pemenuhan baru.</p>'}
-                <div class="grid grid-cols-2 gap-2 pt-2"><div><label class="text-2xs font-semibold">Cara memperoleh</label><select id="fulfillment-type" onchange="toggleFulfillmentFields(); markShoppingFulfillmentDraft()" class="w-full mt-1 p-2 rounded-lg border border-slate-200 bg-white text-xs"><option value="purchase">Dibeli</option><option value="gift">Hadiah</option></select></div><div><label class="text-2xs font-semibold">Jumlah diperoleh</label><input id="fulfillment-qty" type="number" min="0.01" step="any" value="1" oninput="markShoppingFulfillmentDraft()" class="w-full mt-1 p-2 rounded-lg border border-slate-200 text-xs"></div></div>
-                <div class="grid grid-cols-2 gap-2"><div id="fulfillment-paid-wrap"><label class="text-2xs font-semibold">Total pembayaran (Rp)</label><input id="fulfillment-paid" type="number" min="0" step="1" value="0" oninput="markShoppingFulfillmentDraft()" class="w-full mt-1 p-2 rounded-lg border border-slate-200 text-xs"></div><div><label class="text-2xs font-semibold">Tanggal</label><input id="fulfillment-date" type="date" value="${new Date().toISOString().slice(0,10)}" oninput="markShoppingFulfillmentDraft()" class="w-full mt-1 p-2 rounded-lg border border-slate-200 text-xs"></div></div>
-                <div id="fulfillment-gift-wrap" class="hidden"><label class="text-2xs font-semibold">Pemberi hadiah (opsional)</label><input id="fulfillment-gift-from" maxlength="120" oninput="markShoppingFulfillmentDraft()" class="w-full mt-1 p-2 rounded-lg border border-slate-200 text-xs"></div>
-                <input type="hidden" id="fulfillment-edit-id"><button type="button" onclick="saveShoppingFulfillment('${String(item.id)}')" class="mt-2 w-full min-h-[40px] rounded-lg bg-emerald-600 text-white font-bold text-xs"><i class="fa-solid fa-plus mr-1"></i> Simpan Pemenuhan</button></div></details>`;
+            const legacyNotice = legacyCompleted
+                ? `<div class="rounded-lg border border-amber-100 bg-amber-50 p-2 text-[11px] text-amber-800 leading-relaxed"><i class="fa-solid fa-info-circle mr-1"></i>Barang ini sudah ditandai terpenuhi sebelum pencatatan pembelian dan hadiah bertahap tersedia. Catatan lama tetap dipertahankan; saat menambahkan catatan baru, riwayat sebelumnya akan ikut dibawa.</div>`
+                : '';
+            const reviewNotice = item.quantityReviewRequired
+                ? '<p class="rounded-lg bg-amber-50 text-amber-800 p-2 text-[11px] leading-relaxed">Jumlah kebutuhan lama belum dapat dibaca dengan pasti. Periksa dan sesuaikan jumlah serta satuan di bagian atas sebelum mencatat pembelian atau hadiah.</p>'
+                : '';
+            host.innerHTML = `<details class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <summary class="cursor-pointer select-none flex flex-wrap items-center justify-between gap-1 font-bold text-slate-700"><span><i class="fa-solid fa-bag-shopping mr-1.5 text-sky-600"></i>Pembelian & Hadiah</span><span class="text-[11px] text-slate-500 font-semibold">${fulfilled}/${required} ${kptEscapeHtml(unit)} diperoleh</span></summary>
+                <div class="mt-2 text-[11px] text-slate-500 leading-relaxed">Catat setiap pembelian atau hadiah yang diterima. Jumlah dan status kebutuhan akan diperbarui otomatis saat menekan <b>Simpan Item</b>.</div>
+                <div class="mt-3 space-y-2">${legacyNotice}${reviewNotice}
+                ${records.length ? `<div class="space-y-2">${records.map(f=>`<div class="flex items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 p-2"><div class="min-w-0"><div class="font-semibold text-slate-700 text-xs">${Number(f.quantity)||0} ${kptEscapeHtml(unit)} · ${f.type==='gift'?'Hadiah':(f.type==='legacy'?'Catatan sebelumnya':'Dibeli')}</div><div class="text-[11px] text-slate-500">${kptEscapeHtml(f.date || 'Tanggal belum dicatat')}${f.giftFrom ? ' · dari '+kptEscapeHtml(f.giftFrom):''} ${(f.type==='purchase' || (f.type==='legacy' && Number(f.totalPaid)>0))?'· Rp '+(Number(f.totalPaid)||0).toLocaleString('id-ID'):''}</div></div><div class="flex gap-1 shrink-0"><button type="button" onclick="editShoppingFulfillment('${String(item.id)}','${String(f.id)}')" class="min-h-[36px] min-w-[36px] rounded-lg bg-slate-100 text-slate-600" title="Ubah catatan"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="deleteShoppingFulfillment('${String(item.id)}','${String(f.id)}')" class="min-h-[36px] min-w-[36px] rounded-lg bg-rose-50 text-rose-600" title="Hapus catatan"><i class="fa-solid fa-trash"></i></button></div></div>`).join('')}</div>` : '<p class="text-[11px] text-slate-500">Belum ada pembelian atau hadiah yang dicatat.</p>'}
+                <div class="grid grid-cols-2 gap-2 pt-2"><div><label class="text-[11px] font-semibold text-slate-700">Diperoleh melalui</label><select id="fulfillment-type" onchange="toggleFulfillmentFields(); markShoppingFulfillmentDraft()" class="w-full mt-1 min-h-[42px] p-2 rounded-lg border border-slate-200 bg-white text-xs"><option value="purchase">Dibeli</option><option value="gift">Hadiah</option></select></div><div><label class="text-[11px] font-semibold text-slate-700">Jumlah diperoleh (${kptEscapeHtml(unit)})</label><input id="fulfillment-qty" type="number" min="0.01" step="any" value="1" oninput="markShoppingFulfillmentDraft()" class="w-full mt-1 min-h-[42px] p-2 rounded-lg border border-slate-200 text-xs"></div></div>
+                <div class="grid grid-cols-2 gap-2"><div id="fulfillment-paid-wrap"><label class="text-[11px] font-semibold text-slate-700">Total dibayar (Rp)</label><input id="fulfillment-paid" type="number" min="0" step="1" value="0" oninput="markShoppingFulfillmentDraft()" class="w-full mt-1 min-h-[42px] p-2 rounded-lg border border-slate-200 text-xs"></div><div><label class="text-[11px] font-semibold text-slate-700">Tanggal</label><input id="fulfillment-date" type="date" value="${getLocalDateKey(new Date())}" oninput="markShoppingFulfillmentDraft()" class="w-full mt-1 min-h-[42px] p-2 rounded-lg border border-slate-200 text-xs"></div></div>
+                <div id="fulfillment-gift-wrap" class="hidden"><label class="text-[11px] font-semibold text-slate-700">Pemberi hadiah <span class="font-normal text-slate-400">(opsional)</span></label><input id="fulfillment-gift-from" maxlength="120" oninput="markShoppingFulfillmentDraft()" class="w-full mt-1 min-h-[42px] p-2 rounded-lg border border-slate-200 text-xs"></div>
+                <input type="hidden" id="fulfillment-edit-id"><p class="text-[10px] text-slate-400">Catatan ini akan ikut tersimpan saat kamu menekan tombol utama <b>Simpan Item</b> di bawah.</p></div></details>`;
         }
         function toggleFulfillmentFields() {
             const gift = document.getElementById('fulfillment-type')?.value === 'gift';
@@ -9551,6 +9586,8 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
         function markShoppingFulfillmentDraft() {
             const host = document.getElementById('shopping-fulfillment-editor');
             if (host) host.dataset.dirty = 'true';
+            const label = document.getElementById('shopping-item-save-label');
+            if (label) label.textContent = 'Simpan Item & Catatan';
         }
         function applyShoppingFulfillmentDraft(item, options = {}) {
             const host = document.getElementById('shopping-fulfillment-editor');
@@ -9603,7 +9640,8 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             const fulfilled = getShoppingFulfilledQty(item);
             const complete = fulfilled >= required;
             const statusSelect = document.getElementById('form-item-status');
-            const preferredActiveStatus = ['Prioritas', 'Opsional'].includes(statusSelect?.value) ? statusSelect.value : (['Prioritas', 'Opsional'].includes(item.status) ? item.status : 'Prioritas');
+            const preferredActiveStatus = ['Prioritas', 'Opsional'].includes(statusSelect?.value) ? statusSelect.value : (['Prioritas', 'Opsional'].includes(item.priorityStatus) ? item.priorityStatus : (['Prioritas', 'Opsional'].includes(item.status) ? item.status : 'Prioritas'));
+            item.priorityStatus = preferredActiveStatus;
             item.done = complete;
             item.status = complete ? 'Selesai' : preferredActiveStatus;
             item.actual = getShoppingActual(item);
@@ -9755,6 +9793,18 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             `).join('');
             const first = host.querySelector('[data-alt-preferred]');
             if (first && !host.querySelector('[data-alt-preferred]:checked')) first.checked = true;
+            updateShoppingPricingLabels();
+        }
+
+        function updateShoppingPricingLabels() {
+            const unitMode = !!document.getElementById('form-item-unit-pricing')?.checked;
+            document.querySelectorAll('#shopping-alternatives-editor [data-alt-price-label]').forEach(label => {
+                label.textContent = unitMode ? 'Harga per satuan (Rp)' : 'Estimasi total kebutuhan (Rp)';
+            });
+            const help = document.getElementById('shopping-pricing-mode-help');
+            if (help) help.textContent = unitMode
+                ? 'Masukkan harga untuk satu satuan. Total estimasi dihitung otomatis dari jumlah kebutuhan.'
+                : 'Harga ini dipertahankan sebagai estimasi total kebutuhan, bukan harga per satuan.';
         }
 
         function addShoppingAlternativeRow() {
@@ -9993,9 +10043,9 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                 alert('Jumlah kebutuhan item ini sudah terpenuhi. Jika ingin mengembalikannya ke daftar aktif, hapus atau sesuaikan catatan pemenuhannya terlebih dahulu.');
                 renderShoppingItems(); return;
             }
+            if (statusBaru !== 'Selesai') item.priorityStatus = statusBaru === 'Opsional' ? 'Opsional' : 'Prioritas';
             item.status = statusBaru;
             item.done = statusBaru === 'Selesai';
-            if (!item.done && Array.isArray(item.fulfillments)) { item.status = statusBaru === 'Opsional' ? 'Opsional' : 'Prioritas'; }
             renderShoppingItems(); renderBudgetOverview(); saveToLocalStorage();
         }
 
@@ -10029,7 +10079,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                     document.getElementById('form-item-unit-pricing').checked = item.pricingMode === 'unit';
                     document.getElementById('form-item-actual').value = item.actual || 0;
                     document.getElementById('form-item-purchase-date').value = item.purchaseDate || '';
-                    document.getElementById('form-item-status').value = item.status || (item.done ? 'Selesai' : 'Prioritas');
+                    document.getElementById('form-item-status').value = item.priorityStatus || (item.status === 'Opsional' ? 'Opsional' : 'Prioritas');
                     document.getElementById('form-item-acquisition-type').value = item.acquisitionType === 'gift' ? 'gift' : 'purchase';
                     document.getElementById('form-item-gift-from').value = item.giftFrom || '';
                     editorAlternatives = getShoppingAlternatives(item).map((a, idx) => ({ ...a, id: a.id || `alt-${Date.now()}-${idx + 1}`, isPreferred: String(a.id) === String(item.selectedAlternativeId) || (!item.selectedAlternativeId && (a.isPreferred || idx === 0)) }));
@@ -10042,11 +10092,21 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             renderShoppingAlternativeEditor(editorAlternatives);
             const existingItem = id ? (appState.shoppingItems||[]).find(i=>String(i.id)===String(id)) : null;
             renderShoppingFulfillmentEditor(existingItem);
-            const usesFulfillmentHistory = !!(existingItem && Array.isArray(existingItem.fulfillments) && existingItem.fulfillments.length > 0);
-            document.getElementById('shopping-legacy-actual-fields')?.classList.toggle('hidden', usesFulfillmentHistory);
+            // Hide legacy transaction inputs for every user. Their values remain in appState
+            // and are carried forward when an old record is first converted to fulfillment history.
+            document.getElementById('shopping-legacy-actual-fields')?.classList.add('hidden');
+            document.getElementById('shopping-fulfillment-placeholder')?.classList.toggle('hidden', !!existingItem);
+            const statusRow = document.getElementById('shopping-item-status-row');
+            const completeNote = document.getElementById('shopping-item-complete-note');
+            const isComplete = !!existingItem?.done;
+            statusRow?.classList.toggle('hidden', isComplete);
+            completeNote?.classList.toggle('hidden', !isComplete);
             const statusSelect = document.getElementById('form-item-status');
-            if (statusSelect) statusSelect.disabled = !!(usesFulfillmentHistory && existingItem.done);
+            if (statusSelect) statusSelect.disabled = false;
+            document.getElementById('shopping-acquisition-panel')?.classList.add('hidden');
+            document.getElementById('shopping-item-save-label').textContent = 'Simpan Item';
             if (!existingItem) { document.getElementById('form-item-quantity').value = 1; document.getElementById('form-item-unit').value = 'pcs'; document.getElementById('form-item-unit-pricing').checked = true; }
+            updateShoppingPricingLabels();
             toggleShoppingAcquisitionFields();
             document.getElementById('modal-shopping-item').classList.remove('hidden');
         }
@@ -10054,7 +10114,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
         function closeShoppingItemModal(force = false) {
             const host = document.getElementById('shopping-fulfillment-editor');
             if (!force && host?.dataset.dirty === 'true') {
-                const discard = confirm('Ada catatan pembelian/hadiah yang belum disimpan. Tutup tanpa menyimpannya? Kamu juga bisa menekan “Simpan Barang” untuk menyimpan item dan catatan pemenuhan sekaligus.');
+                const discard = confirm('Ada catatan pembelian atau hadiah yang belum disimpan. Tutup tanpa menyimpan catatan tersebut?');
                 if (!discard) return;
                 host.dataset.dirty = 'false';
             }
@@ -10062,28 +10122,10 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
         }
 
         function toggleShoppingAcquisitionFields() {
-            const status = document.getElementById('form-item-status')?.value || 'Prioritas';
-            const panel = document.getElementById('shopping-acquisition-panel');
-            const typeSelect = document.getElementById('form-item-acquisition-type');
-            const giftDetails = document.getElementById('shopping-gift-details');
-            const actualInput = document.getElementById('form-item-actual');
-            const dateLabel = document.getElementById('form-item-date-label');
-            const isCompleted = status === 'Selesai';
-            const itemId = document.getElementById('form-item-id')?.value;
-            const currentItem = itemId ? (appState.shoppingItems || []).find(i => String(i.id) === String(itemId)) : null;
-            const usesFulfillmentHistory = !!(currentItem && Array.isArray(currentItem.fulfillments) && currentItem.fulfillments.length > 0);
-            const isGift = isCompleted && typeSelect && typeSelect.value === 'gift';
-            if (panel) panel.classList.toggle('hidden', !isCompleted || usesFulfillmentHistory);
-            if (giftDetails) giftDetails.classList.toggle('hidden', !isGift || usesFulfillmentHistory);
-            if (dateLabel) dateLabel.textContent = isGift ? 'Tanggal Diterima' : 'Tanggal Pembelian';
-            if (actualInput) {
-                if (isGift) actualInput.value = '0';
-                actualInput.readOnly = isGift;
-                actualInput.classList.toggle('bg-slate-100', isGift);
-                actualInput.classList.toggle('text-slate-500', isGift);
-            }
-            // Keep the typed giver while the panel is temporarily hidden; the save routine
-            // clears gift metadata only if the item is ultimately not marked complete.
+            // Legacy one-time purchase/gift controls are intentionally hidden from the
+            // current workflow. New acquisitions are recorded only in Pembelian & Hadiah.
+            document.getElementById('shopping-acquisition-panel')?.classList.add('hidden');
+            document.getElementById('shopping-gift-details')?.classList.add('hidden');
         }
 
         function saveShoppingItemForm(event) {
@@ -10108,21 +10150,30 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             let actual = Number(document.getElementById('form-item-actual').value) || 0;
             const purchaseDate = document.getElementById('form-item-purchase-date').value || '';
             const statusInput = document.getElementById('form-item-status');
-            const validStatuses = ['Prioritas', 'Opsional', 'Selesai'];
+            const validStatuses = ['Prioritas', 'Opsional'];
             const status = (statusInput && validStatuses.includes(statusInput.value))
                 ? statusInput.value
-                : (validStatuses.includes(base?.status) ? base.status : (base?.done ? 'Selesai' : 'Prioritas'));
-            const done = status === 'Selesai';
-            const acquisitionSelect = document.getElementById('form-item-acquisition-type');
-            const acquisitionType = done ? (acquisitionSelect && acquisitionSelect.value === 'gift' ? 'gift' : 'purchase') : '';
-            const giftFrom = acquisitionType === 'gift' ? (document.getElementById('form-item-gift-from').value || '').trim() : '';
-            if (acquisitionType === 'gift') actual = 0;
+                : (['Prioritas', 'Opsional'].includes(base?.priorityStatus) ? base.priorityStatus : (base?.status === 'Opsional' ? 'Opsional' : 'Prioritas'));
+            const done = !!base?.done && !Array.isArray(base?.fulfillments);
+            const acquisitionType = base?.acquisitionType || '';
+            const giftFrom = base?.giftFrom || '';
             const alternatives = collectShoppingAlternativeEditor().map((a, idx) => ({ ...a, id: a.id || `alt-${Date.now()}-${idx + 1}` }));
             if (!alternatives.length) { alert('Tambahkan minimal satu pilihan merek/produk.'); return; }
             const preferred = alternatives.find(a => a.isPreferred) || alternatives[0];
             alternatives.forEach(a => a.isPreferred = String(a.id) === String(preferred.id));
 
             const itemId = base ? base.id : Date.now();
+            let existingFulfillments = Array.isArray(base?.fulfillments) ? base.fulfillments.slice() : null;
+            // On the first save of an old completed item, carry its existing completion
+            // into the new history once. No old date/amount is invented or discarded.
+            if (base?.done && !existingFulfillments) {
+                const legacyQty = Number(base.quantityRequired) || parseLegacyShoppingQty(base.qty).quantity;
+                const legacyType = base.acquisitionType === 'gift' ? 'gift' : (Number(base.actual || 0) > 0 ? 'purchase' : 'legacy');
+                existingFulfillments = [{ id: `legacy-${base.id}`, type: legacyType, quantity: legacyQty, totalPaid: legacyType === 'purchase' ? Number(base.actual || 0) : 0, date: base.purchaseDate || '', giftFrom: base.giftFrom || '', migrated: true }];
+            }
+            const currentFulfilled = existingFulfillments ? existingFulfillments.reduce((sum, f) => sum + Math.max(0, Number(f.quantity) || 0), 0) : 0;
+            const isTracked = Array.isArray(existingFulfillments);
+            const computedDone = isTracked ? currentFulfilled >= quantityRequired : done;
             const updated = {
                 ...(base || {}), id: itemId, mainCategory, category, name, qty,
                 quantityRequired: quantityWasReviewed ? quantityRequired : (base.quantityRequired ?? null),
@@ -10130,10 +10181,16 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                 // Legacy aliases retained so older dashboard, chart and backup code stay compatible.
                 brand: preferred.brand || '', link: preferred.link || '', budget: Number(preferred.budget || 0),
                 alternatives, selectedAlternativeId: String(preferred.id),
-                actual: (base && Array.isArray(base.fulfillments) ? getShoppingActual(base) : actual),
-                done: (base && Array.isArray(base.fulfillments) ? getShoppingFulfilledQty(base) >= quantityRequired : (base ? done : false)),
-                status: ((base && Array.isArray(base.fulfillments) && getShoppingFulfilledQty(base) < quantityRequired && status === 'Selesai') || (!base && status === 'Selesai') ? 'Prioritas' : status),
-                purchaseDate, acquisitionType: acquisitionType || null,
+                ...(isTracked ? { fulfillments: existingFulfillments } : {}),
+                // Older active items may have a historical actual amount but no transaction
+                // detail. Carry it separately so adding the first new purchase never erases it.
+                legacyActual: Math.max(0, Number(base && !base.done && !Array.isArray(base.fulfillments) ? base.actual : base?.legacyActual) || 0),
+                actual: isTracked ? (Math.max(0, Number(base && !base.done && !Array.isArray(base.fulfillments) ? base.actual : base?.legacyActual) || 0) + existingFulfillments.reduce((sum, f) => sum + (f.type === 'purchase' ? Math.max(0, Number(f.totalPaid) || 0) : 0), 0)) : actual,
+                done: computedDone,
+                status: computedDone ? 'Selesai' : status,
+                priorityStatus: status,
+                purchaseDate: base?.purchaseDate || purchaseDate,
+                acquisitionType: acquisitionType || null,
                 giftFrom: acquisitionType === 'gift' ? giftFrom : ''
             };
 
