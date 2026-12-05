@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-    <!-- Keluarga Pohon Teduh 6.13.42 — Hospital Bag Pouch Packing Status -->
+    <!-- Keluarga Pohon Teduh 6.13.43 — Budget Mobile Collapsible Cards Fix -->
 <html lang="id">
 <head>
     <!-- Firebase App (Core) & Realtime Database SDK -->
@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="application-version" content="6.13.42">
+    <meta name="application-version" content="6.13.43">
     <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1CYC2fUamhaVstC_ieZzuTZSJ6s3Ibh1c">
     <title>Keluarga Pohon Teduh - Baby &amp; Household Planner</title>
     <!-- Tailwind CSS CDN: dark variants follow the in-app theme toggle -->
@@ -1228,6 +1228,7 @@
         padding: 0 !important; line-height: 1 !important; font-size: .62rem !important;
     }
     .kpt-shopping-summary-main > div:last-child { min-width: 0; flex: 1; }
+    .kpt-shopping-reorder-spacer { width: 22px; min-width: 22px; height: 1px; }
     .kpt-shopping-summary-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .kpt-shopping-summary-price {
         color: #0f766e; font-size: .73rem; font-weight: 850; white-space: nowrap;
@@ -18033,7 +18034,7 @@ body.dark-mode .kpt-hbag-pouch-toggle .pouch-count.status-empty{background:#1e29
 </script>
 
 <script id="mobile-refinement-logic-672">
-/* 6.7.2: Additive mobile presentation helpers. The original table cells
+/* 6.7.2 + 6.13.43: Additive mobile presentation helpers. Ensure every shopping row receives a collapsible summary, even when reorder buttons are absent. The original table cells
    remain intact for desktop; mobile uses compact cloned summaries. */
 (function () {
     'use strict';
@@ -18064,7 +18065,11 @@ body.dark-mode .kpt-hbag-pouch-toggle .pouch-count.status-empty{background:#1e29
                 return;
             }
             const [statusCell, nameCell, qtyCell, linkCell, estimateCell, actualCell, actionCell] = cells;
-            if (!statusCell.querySelector('select') || !nameCell.querySelector('button')) return;
+            // The expandable mobile card must not depend on reorder buttons being
+            // present inside the name cell. Some mobile/table render paths can
+            // relocate or omit those controls; requiring them caused the generic
+            // mobile table card to remain fully expanded with no collapse button.
+            if (!statusCell.querySelector('select') || !nameCell) return;
 
             row.classList.add('kpt-shopping-row');
             const original = document.createElement('div');
@@ -18078,7 +18083,16 @@ body.dark-mode .kpt-hbag-pouch-toggle .pouch-count.status-empty{background:#1e29
             main.className = 'kpt-shopping-summary-main';
             const originalLayout = original.firstElementChild;
             const reorderControls = originalLayout?.firstElementChild;
-            if (reorderControls) main.appendChild(reorderControls.cloneNode(true));
+            if (reorderControls && reorderControls.querySelector('button')) {
+                main.appendChild(reorderControls.cloneNode(true));
+            } else {
+                // Keep the title and expand button in their intended grid columns
+                // even when manual reorder controls are unavailable in this view.
+                const spacer = document.createElement('div');
+                spacer.className = 'kpt-shopping-reorder-spacer';
+                spacer.setAttribute('aria-hidden', 'true');
+                main.appendChild(spacer);
+            }
             const itemTitle = document.createElement('div');
             itemTitle.className = 'kpt-shopping-summary-title';
             itemTitle.textContent = row.dataset.shoppingItemName || nameCell.querySelector('.font-semibold')?.textContent?.trim() || 'Item tanpa nama';
