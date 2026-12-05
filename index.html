@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-    <!-- Keluarga Pohon Teduh 6.13.40 — Fetal Growth Reference Curves -->
+    <!-- Keluarga Pohon Teduh 6.13.41 — Budget Smart Automatic Sorting -->
 <html lang="id">
 <head>
     <!-- Firebase App (Core) & Realtime Database SDK -->
@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="application-version" content="6.13.40">
+    <meta name="application-version" content="6.13.41">
     <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1CYC2fUamhaVstC_ieZzuTZSJ6s3Ibh1c">
     <title>Keluarga Pohon Teduh - Baby &amp; Household Planner</title>
     <!-- Tailwind CSS CDN: dark variants follow the in-app theme toggle -->
@@ -9514,6 +9514,51 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             return Number(preferred ? preferred.budget : item.budget || 0) || 0;
         }
 
+        // 6.13.41 — Sorting tampilan Budget & Belanja tanpa mengubah urutan/data tersimpan.
+        // Kelompok aktif tetap mengikuti urutan array (sort manual); item selesai mengikuti tanggal perolehan.
+        function isShoppingItemCompleted(item) {
+            return !!(item && (item.done === true || item.status === 'Selesai'));
+        }
+
+        function getShoppingItemSortGroup(item) {
+            if (isShoppingItemCompleted(item)) return 'completed';
+            return item && item.status === 'Opsional' ? 'optional' : 'priority';
+        }
+
+        function getShoppingCompletionTimestamp(item) {
+            const raw = String(item && item.purchaseDate || '').trim();
+            if (!raw) return null;
+            let match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (match) return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+            match = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (match) return Date.UTC(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+            const parsed = Date.parse(raw);
+            return Number.isFinite(parsed) ? parsed : null;
+        }
+
+        function sortShoppingItemsForDisplay(items) {
+            const groupRank = { priority: 0, optional: 1, completed: 2 };
+            return (Array.isArray(items) ? items : []).map((item, index) => ({
+                item, index, group: getShoppingItemSortGroup(item), date: getShoppingCompletionTimestamp(item)
+            })).sort((a, b) => {
+                const rankDiff = groupRank[a.group] - groupRank[b.group];
+                if (rankDiff) return rankDiff;
+                if (a.group === 'completed') {
+                    if (a.date === null && b.date !== null) return 1;
+                    if (a.date !== null && b.date === null) return -1;
+                    if (a.date !== null && b.date !== null && a.date !== b.date) return b.date - a.date;
+                }
+                // Menjaga sort manual yang sudah tersimpan untuk Prioritas/Opsional;
+                // tanggal sama atau kosong pada item selesai juga tetap stabil.
+                return a.index - b.index;
+            }).map(entry => entry.item);
+        }
+
+        function getLocalShoppingDateKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
         function renderBudgetOverview() {
             const items = Array.isArray(appState.shoppingItems) ? appState.shoppingItems.filter(item => item && typeof item === 'object') : [];
             let planned = 0, actual = 0, pending = 0, doneCount = 0;
@@ -9728,7 +9773,11 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                     </tr>
                 `;
 
-                groupItems.forEach(item => {
+                // Smart sorting per kategori: Prioritas, Opsional, lalu Sudah Dipenuhi.
+                // Prioritas/Opsional mempertahankan urutan manual di appState.shoppingItems.
+                const orderedGroupItems = sortShoppingItemsForDisplay(groupItems);
+                orderedGroupItems.forEach(item => {
+                    const itemCompleted = isShoppingItemCompleted(item);
                     const alternatives = getShoppingAlternatives(item);
                     const preferred = getPreferredShoppingAlternative(item);
                     const linksContainerHtml = alternatives.length
@@ -9748,10 +9797,10 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                             </td>
                             <td class="p-3">
                                 <div class="flex items-center gap-3">
-                                    <div class="flex flex-col gap-1 bg-slate-50 p-1 rounded-md border border-slate-200/60 shadow-sm">
-                                        <button onclick="moveShoppingItem(${item.id}, 'up')" class="text-slate-400 hover:text-sky-600 transition px-1" title="Geser ke Atas"><i class="fa-solid fa-chevron-up text-3xs"></i></button>
-                                        <button onclick="moveShoppingItem(${item.id}, 'down')" class="text-slate-400 hover:text-sky-600 transition px-1" title="Geser ke Bawah"><i class="fa-solid fa-chevron-down text-3xs"></i></button>
-                                    </div>
+                                    ${itemCompleted ? '<span class="w-6 shrink-0" aria-hidden="true"></span>' : `<div class="flex flex-col gap-1 bg-slate-50 p-1 rounded-md border border-slate-200/60 shadow-sm">
+                                        <button type="button" onclick="moveShoppingItem(${item.id}, 'up')" class="text-slate-400 hover:text-sky-600 transition px-1" title="Geser ke Atas" aria-label="Geser ${kptEscapeHtml(item.name)} ke atas"><i class="fa-solid fa-chevron-up text-3xs"></i></button>
+                                        <button type="button" onclick="moveShoppingItem(${item.id}, 'down')" class="text-slate-400 hover:text-sky-600 transition px-1" title="Geser ke Bawah" aria-label="Geser ${kptEscapeHtml(item.name)} ke bawah"><i class="fa-solid fa-chevron-down text-3xs"></i></button>
+                                    </div>`}
                                     <div>
                                         <div class="font-semibold ${item.done ? 'line-through text-slate-400' : 'text-slate-800'}">${kptEscapeHtml(item.name)}</div>
                                         ${shownBrand ? `<div class="text-2xs text-slate-400">Pilihan utama: ${kptEscapeHtml(shownBrand)}</div>` : ''}
@@ -9783,52 +9832,54 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             tbody.innerHTML = html;
         }
 
-        // FUNGSI MENGGESER URUTAN ITEM BELANJA
+        // FUNGSI MENGGESER URUTAN ITEM BELANJA — tetap manual untuk Prioritas/Opsional.
         function moveShoppingItem(id, direction) {
-            const itemIndex = appState.shoppingItems.findIndex(i => i.id === id);
+            const items = Array.isArray(appState.shoppingItems) ? appState.shoppingItems : [];
+            const itemIndex = items.findIndex(i => String(i.id) === String(id));
             if (itemIndex < 0) return;
-            
-            const item = appState.shoppingItems[itemIndex];
+
+            const item = items[itemIndex];
+            const itemGroup = getShoppingItemSortGroup(item);
+            // Item selesai diurutkan otomatis berdasarkan tanggal, bukan secara manual.
+            if (itemGroup === 'completed') return;
+
+            const sameManualGroup = candidate =>
+                (candidate.mainCategory || 'Keperluan Baby') === (item.mainCategory || 'Keperluan Baby') &&
+                (candidate.category || 'Umum') === (item.category || 'Umum') &&
+                getShoppingItemSortGroup(candidate) === itemGroup;
+
             let targetIndex = -1;
-            
-            // Cari tetangga terdekat di atas/bawah yang Kategori & Sub-Menu-nya sama persis
             if (direction === 'up') {
                 for (let i = itemIndex - 1; i >= 0; i--) {
-                    if ((appState.shoppingItems[i].mainCategory || 'Keperluan Baby') === (item.mainCategory || 'Keperluan Baby') && 
-                        (appState.shoppingItems[i].category || 'Umum') === (item.category || 'Umum')) {
-                        targetIndex = i;
-                        break;
-                    }
+                    if (sameManualGroup(items[i])) { targetIndex = i; break; }
                 }
-            } else {
-                for (let i = itemIndex + 1; i < appState.shoppingItems.length; i++) {
-                    if ((appState.shoppingItems[i].mainCategory || 'Keperluan Baby') === (item.mainCategory || 'Keperluan Baby') && 
-                        (appState.shoppingItems[i].category || 'Umum') === (item.category || 'Umum')) {
-                        targetIndex = i;
-                        break;
-                    }
+            } else if (direction === 'down') {
+                for (let i = itemIndex + 1; i < items.length; i++) {
+                    if (sameManualGroup(items[i])) { targetIndex = i; break; }
                 }
             }
-            
+
             if (targetIndex !== -1) {
-                // Tukar posisi datanya
-                const temp = appState.shoppingItems[itemIndex];
-                appState.shoppingItems[itemIndex] = appState.shoppingItems[targetIndex];
-                appState.shoppingItems[targetIndex] = temp;
-                
+                const temp = items[itemIndex];
+                items[itemIndex] = items[targetIndex];
+                items[targetIndex] = temp;
                 renderShoppingItems();
                 saveToLocalStorage();
             }
         }
-        
+
         function updateStatusBelanja(id, statusBaru) {
-            const item = appState.shoppingItems.find(i => i.id === id);
+            const item = (appState.shoppingItems || []).find(i => String(i.id) === String(id));
             if (item) {
+                const wasCompleted = isShoppingItemCompleted(item);
                 item.status = statusBaru;
                 item.done = (statusBaru === 'Selesai');
                 if (item.done) {
                     if (!['purchase', 'gift'].includes(item.acquisitionType)) item.acquisitionType = 'purchase';
                     if (item.acquisitionType === 'gift') item.actual = 0;
+                    // Tanggal lokal hanya diisi saat baru ditandai selesai melalui dropdown.
+                    // Record lama yang tanggalnya kosong tidak dimodifikasi saat render/migrasi.
+                    if (!wasCompleted && !item.purchaseDate) item.purchaseDate = getLocalShoppingDateKey();
                 } else {
                     item.acquisitionType = null;
                     item.giftFrom = '';
@@ -9914,7 +9965,7 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
             const name = document.getElementById('form-item-name').value.trim();
             const qty = document.getElementById('form-item-qty').value.trim() || '1';
             let actual = Number(document.getElementById('form-item-actual').value) || 0;
-            const purchaseDate = document.getElementById('form-item-purchase-date').value || '';
+            const enteredPurchaseDate = document.getElementById('form-item-purchase-date').value || '';
             const base = id ? (appState.shoppingItems || []).find(i => String(i.id) === String(id)) : null;
             const statusInput = document.getElementById('form-item-status');
             const validStatuses = ['Prioritas', 'Opsional', 'Selesai'];
@@ -9922,6 +9973,8 @@ body.dark-mode .kpt-hbag-layout-conflict{background:#422f12;border-color:#854d0e
                 ? statusInput.value
                 : (validStatuses.includes(base?.status) ? base.status : (base?.done ? 'Selesai' : 'Prioritas'));
             const done = status === 'Selesai';
+            const wasCompleted = isShoppingItemCompleted(base);
+            const purchaseDate = enteredPurchaseDate || (done && !wasCompleted ? getLocalShoppingDateKey() : '');
             const acquisitionSelect = document.getElementById('form-item-acquisition-type');
             const acquisitionType = done ? (acquisitionSelect && acquisitionSelect.value === 'gift' ? 'gift' : 'purchase') : '';
             const giftFrom = acquisitionType === 'gift' ? (document.getElementById('form-item-gift-from').value || '').trim() : '';
