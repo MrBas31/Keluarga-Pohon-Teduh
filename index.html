@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-    <!-- Keluarga Pohon Teduh 6.13.43 — Budget Mobile Collapsible Cards Fix -->
+    <!-- Keluarga Pohon Teduh 6.13.44 — Suami SIAGA Readiness Progress Correction -->
 <html lang="id">
 <head>
     <!-- Firebase App (Core) & Realtime Database SDK -->
@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="application-version" content="6.13.43">
+    <meta name="application-version" content="6.13.44">
     <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1CYC2fUamhaVstC_ieZzuTZSJ6s3Ibh1c">
     <title>Keluarga Pohon Teduh - Baby &amp; Household Planner</title>
     <!-- Tailwind CSS CDN: dark variants follow the in-app theme toggle -->
@@ -10990,8 +10990,12 @@ body.dark-mode .kpt-hbag-pouch-toggle .pouch-count.status-empty{background:#1e29
             const bagDone = bag.filter(i => i.done).length;
             const departureDone = departure.filter(i => i.done).length;
             const dischargeDone = discharge.filter(i => i.done).length;
-            const total = bag.length + departure.length + discharge.length;
-            const done = bagDone + departureDone + dischargeDone;
+            // Kesiapan Persalinan hanya mencakup persiapan pra-persalinan:
+            // Hospital Bag + Persiapan Rumah/Keberangkatan.
+            // Checklist Pulang RS tetap dihitung dan ditampilkan secara terpisah,
+            // tetapi tidak boleh memengaruhi persentase kesiapan persalinan.
+            const total = bag.length + departure.length;
+            const done = bagDone + departureDone;
             const pct = total ? Math.round(done / total * 100) : 0;
             const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
             set('siaga-total-progress', `${pct}%`);
@@ -18034,7 +18038,7 @@ body.dark-mode .kpt-hbag-pouch-toggle .pouch-count.status-empty{background:#1e29
 </script>
 
 <script id="mobile-refinement-logic-672">
-/* 6.7.2 + 6.13.43: Additive mobile presentation helpers. Ensure every shopping row receives a collapsible summary, even when reorder buttons are absent. The original table cells
+/* 6.7.2 + 6.13.44: Additive mobile presentation helpers. Ensure every shopping row receives a collapsible summary, even when reorder buttons are absent. The original table cells
    remain intact for desktop; mobile uses compact cloned summaries. */
 (function () {
     'use strict';
