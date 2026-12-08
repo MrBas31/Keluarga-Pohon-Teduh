@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-    <!-- Keluarga Pohon Teduh 6.13.44 — Suami SIAGA Readiness Progress Correction -->
+    <!-- Keluarga Pohon Teduh 6.13.45 — Medical Report Generator -->
 <html lang="id">
 <head>
     <!-- Firebase App (Core) & Realtime Database SDK -->
@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="application-version" content="6.13.44">
+    <meta name="application-version" content="6.13.45">
     <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1CYC2fUamhaVstC_ieZzuTZSJ6s3Ibh1c">
     <title>Keluarga Pohon Teduh - Baby &amp; Household Planner</title>
     <!-- Tailwind CSS CDN: dark variants follow the in-app theme toggle -->
@@ -4297,13 +4297,52 @@ body.dark-mode .kpt-hbag-pouch-toggle .pouch-count.status-empty{background:#1e29
                             <h3 class="font-bold text-slate-800 text-base">🩺 Catatan Medis & Kontrol Rutin (USG Vault & BBJ Tracker)</h3>
                             <p class="text-xs text-slate-500">Pantau berat badan janin (BBJ), panjang, tensi, dan galeri USG per kontrol</p>
                         </div>
-                        <button onclick="openMedicalRecordModal()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs rounded-xl transition shadow-sm flex items-center gap-1">
-                            <i class="fa-solid fa-plus"></i> Tambah Catatan
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="openMedicalReportModal()" class="min-h-[40px] px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs rounded-xl transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-pdf"></i> Buat Ringkasan Medis
+                            </button>
+                            <button type="button" onclick="openMedicalRecordModal()" class="min-h-[40px] px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs rounded-xl transition shadow-sm flex items-center gap-1">
+                                <i class="fa-solid fa-plus"></i> Tambah Catatan
+                            </button>
+                        </div>
                     </div>
 
                     <div id="medical-records-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- MEDICAL REPORT GENERATOR 6.13.45 -->
+                <div id="medical-report-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-2 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="medical-report-modal-title">
+                    <div class="w-full max-w-2xl max-h-[96vh] overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl">
+                        <div class="sticky top-0 z-10 flex items-start justify-between gap-3 p-4 sm:p-5 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-100 dark:border-slate-800">
+                            <div class="min-w-0"><div class="text-[10px] font-bold uppercase tracking-[.16em] text-emerald-700 dark:text-emerald-300">Keluarga Pohon Teduh</div><h3 id="medical-report-modal-title" class="text-lg sm:text-xl font-extrabold text-slate-800 dark:text-white mt-1">Buat Ringkasan Medis</h3><p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Susun catatan kehamilan menjadi dokumen PDF yang mudah dibaca.</p></div>
+                            <button type="button" onclick="closeMedicalReportModal()" class="min-w-[40px] min-h-[40px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <div class="p-4 sm:p-5 space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="block"><span class="medical-field-label">Jenis dokumen</span><select id="medical-report-type" class="w-full min-h-[44px] mt-1 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-800 dark:text-white"><option value="summary">Ringkasan Medis</option><option value="full">Riwayat Medis Lengkap</option></select></label>
+                                <label class="block"><span class="medical-field-label">Periode pemeriksaan</span><select id="medical-report-period" onchange="toggleMedicalReportCustomRange()" class="w-full min-h-[44px] mt-1 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-800 dark:text-white"><option value="all">Seluruh riwayat</option><option value="custom">Pilih rentang tanggal</option></select></label>
+                            </div>
+                            <div id="medical-report-custom-range" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3">
+                                <label class="block"><span class="medical-field-label">Dari tanggal</span><input type="date" id="medical-report-date-start" onchange="refreshMedicalReportPhotoSelection()" class="w-full min-h-[44px] mt-1 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white"></label>
+                                <label class="block"><span class="medical-field-label">Sampai tanggal</span><input type="date" id="medical-report-date-end" onchange="refreshMedicalReportPhotoSelection()" class="w-full min-h-[44px] mt-1 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white"></label>
+                            </div>
+                            <div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-3 sm:p-4 space-y-3">
+                                <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Informasi dalam dokumen</div>
+                                <label class="flex items-center justify-between gap-3 text-sm text-slate-700 dark:text-slate-200"><span><strong>Grafik pertumbuhan janin</strong><span class="block text-[11px] text-slate-500">BBJ, CRL, dan FL dengan sumber referensi</span></span><input id="medical-report-include-charts" type="checkbox" checked class="w-5 h-5 accent-emerald-600"></label>
+                                <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
+                                <label class="flex items-center justify-between gap-3 text-sm text-slate-700 dark:text-slate-200"><span><strong>Catatan dokter</strong><span class="block text-[11px] text-slate-500">Catatan yang tersimpan pada setiap pemeriksaan</span></span><input id="medical-report-include-notes" type="checkbox" checked class="w-5 h-5 accent-emerald-600"></label>
+                                <div class="h-px bg-slate-100 dark:bg-slate-800"></div>
+                                <label class="flex items-center justify-between gap-3 text-sm text-slate-700 dark:text-slate-200"><span><strong>Foto USG</strong><span class="block text-[11px] text-slate-500">Pilih foto yang ingin disertakan (opsional)</span></span><input id="medical-report-include-photos" type="checkbox" onchange="toggleMedicalReportPhotoSelection()" class="w-5 h-5 accent-emerald-600"></label>
+                                <div id="medical-report-photo-selection" class="hidden space-y-2 max-h-48 overflow-y-auto rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3"></div>
+                            </div>
+                            <div class="rounded-xl border border-sky-100 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/20 p-3 text-[11px] leading-relaxed text-sky-900 dark:text-sky-200"><i class="fa-solid fa-circle-info mr-1"></i> PDF disusun dari catatan yang tersedia pada perangkat ini. Pastikan sinkronisasi keluarga sudah selesai sebelum membagikan laporan. Foto Google Drive harus dapat dilihat oleh siapa pun yang memiliki link. Data aplikasi tidak akan diubah.</div>
+                            <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-1">
+                                <button type="button" onclick="closeMedicalReportModal()" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold">Batal</button>
+                                <button type="button" onclick="previewMedicalReport()" class="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-sm"><i class="fa-solid fa-eye mr-1.5"></i> Pratinjau Dokumen</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -9396,6 +9435,206 @@ body.dark-mode .kpt-hbag-pouch-toggle .pouch-count.status-empty{background:#1e29
                 document.querySelectorAll('[data-medical-indicator]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.medicalIndicator===medicalGrowthIndicator)));
                 renderMedicalChartFor(medicalGrowthIndicator,'medicalGrowthChart','focus','medical-chart-empty','medical-growth-summary',false);
             }
+        }
+
+        // MEDICAL REPORT GENERATOR 6.13.45 — browser-local printable PDF workflow.
+        function openMedicalReportModal() {
+            const modal = document.getElementById('medical-report-modal');
+            if (!modal) return;
+            const records = Array.isArray(appState.medicalRecords) ? appState.medicalRecords : [];
+            const dates = records.map(r => r.date).filter(Boolean).sort();
+            const start = document.getElementById('medical-report-date-start');
+            const end = document.getElementById('medical-report-date-end');
+            if (start) start.value = dates[0] || '';
+            if (end) end.value = dates[dates.length - 1] || getLocalDateKey();
+            const period = document.getElementById('medical-report-period');
+            if (period) period.value = 'all';
+            const photos = document.getElementById('medical-report-include-photos');
+            if (photos) photos.checked = false;
+            const photoPanel = document.getElementById('medical-report-photo-selection');
+            if (photoPanel) { photoPanel.classList.add('hidden'); photoPanel.innerHTML = ''; }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeMedicalReportModal() {
+            const modal = document.getElementById('medical-report-modal');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function toggleMedicalReportCustomRange() {
+            const period = document.getElementById('medical-report-period')?.value || 'all';
+            const panel = document.getElementById('medical-report-custom-range');
+            if (panel) panel.classList.toggle('hidden', period !== 'custom');
+            if (document.getElementById('medical-report-include-photos')?.checked) renderMedicalReportPhotoSelection();
+        }
+
+        function medicalReportEscape(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+
+        function getMedicalReportRecords() {
+            const records = Array.isArray(appState.medicalRecords) ? [...appState.medicalRecords] : [];
+            return records.filter(r => r && typeof r === 'object').sort((a,b) => String(a.date || '').localeCompare(String(b.date || '')) || Number(a.id || 0)-Number(b.id || 0));
+        }
+
+        function getMedicalReportPhotoUrl(rawUrl) {
+            const raw = String(rawUrl || '').trim();
+            if (!raw) return '';
+            if (/drive\.google\.com/i.test(raw)) {
+                const idMatch = raw.match(/\/d\/([a-zA-Z0-9_-]+)/) || raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+                if (idMatch && idMatch[1]) return `https://lh3.googleusercontent.com/d/${idMatch[1]}`;
+            }
+            return /^https?:\/\//i.test(raw) ? raw : '';
+        }
+
+        function medicalReportFormatValue(record, key) {
+            const value = String(record?.[key] || '').trim();
+            return value ? medicalReportEscape(value) : '<span class="muted">Tidak dicatat</span>';
+        }
+
+        function medicalReportGestationLabel(record) {
+            const days = getMedicalRecordGestationDays(record);
+            if (days === null || days === undefined) return record?.gestation ? medicalReportEscape(record.gestation) : 'Tidak dicatat';
+            const source = record?.gestationSource === 'clinical' ? 'Catatan dokter' : record?.gestationSource === 'hpht' ? 'Perhitungan HPHT' : 'Data tersimpan';
+            return `${medicalReportEscape(formatGestationDays(days))} <span class="muted small">(${source})</span>`;
+        }
+
+        function medicalReportDateLabel(dateKey) {
+            if (!dateKey) return 'Tanggal tidak tersedia';
+            const date = parseLocalDateValue(dateKey);
+            return Number.isNaN(date.getTime()) ? medicalReportEscape(dateKey) : date.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+        }
+
+        function medicalReportBuildChartSvg(indicator, records) {
+            const config = getMedicalGrowthConfig(indicator);
+            const points = records.map(record => ({record, day:getMedicalRecordGestationDays(record), value:parseMedicalMeasurement(record[indicator],indicator)}))
+                .filter(p => Number.isFinite(p.day) && Number.isFinite(p.value));
+            if (!points.length) return '';
+            const referenceStart = indicator === 'crl' ? INTERGROWTH_CRL_START_DAY : WHO_FETAL_REFERENCE[indicator].startDay;
+            const referenceEnd = indicator === 'crl' ? INTERGROWTH_CRL_END_DAY : WHO_FETAL_REFERENCE[indicator].endDay;
+            const minDay = Math.min(referenceStart, ...points.map(p=>p.day));
+            const maxDay = Math.max(referenceEnd, ...points.map(p=>p.day));
+            const W=760,H=330,L=66,R=24,T=28,B=54,plotW=W-L-R,plotH=H-T-B;
+            const xMin=minDay/7, xMax=maxDay/7;
+            const referenceRows=[];
+            const step=indicator==='crl'?1:2;
+            for(let day=Math.max(referenceStart,Math.floor(minDay));day<=Math.min(referenceEnd,Math.ceil(maxDay));day+=step){const ref=getMedicalGrowthReference(indicator,day);if(ref)referenceRows.push({day, ...ref});}
+            if(referenceRows.length && referenceRows[referenceRows.length-1].day < Math.min(referenceEnd,Math.ceil(maxDay))){const d=Math.min(referenceEnd,Math.ceil(maxDay));const ref=getMedicalGrowthReference(indicator,d);if(ref)referenceRows.push({day:d,...ref});}
+            const allY=[...points.map(p=>p.value),...referenceRows.flatMap(r=>[r.lower,r.upper,r.median])];
+            let yMin=Math.min(...allY),yMax=Math.max(...allY);
+            if(yMin===yMax){yMin-=1;yMax+=1;}
+            const margin=(yMax-yMin)*0.12;yMin=Math.max(0,yMin-margin);yMax+=margin;
+            const x=d=>L+((d/7-xMin)/(xMax-xMin||1))*plotW;
+            const y=v=>T+((yMax-v)/(yMax-yMin||1))*plotH;
+            const path=(arr,key)=>arr.map((p,i)=>`${i?'L':'M'}${x(p.day).toFixed(1)},${y(p[key]).toFixed(1)}`).join(' ');
+            let band='';
+            if(referenceRows.length>1){const upper=referenceRows.map(p=>`${x(p.day).toFixed(1)},${y(p.upper).toFixed(1)}`);const lower=[...referenceRows].reverse().map(p=>`${x(p.day).toFixed(1)},${y(p.lower).toFixed(1)}`);band=`<polygon points="${upper.concat(lower).join(' ')}" fill="#0f9b8e" opacity=".14"/>`;
+                band+=`<path d="${path(referenceRows,'lower')}" fill="none" stroke="#0f9b8e" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+                band+=`<path d="${path(referenceRows,'upper')}" fill="none" stroke="#0f9b8e" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+                band+=`<path d="${path(referenceRows,'median')}" fill="none" stroke="#0f766e" stroke-width="2.6"/>`;
+            }
+            let grid='';
+            for(let i=0;i<5;i++){const val=yMin+(yMax-yMin)*i/4;const yy=y(val);grid+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#e2e8f0" stroke-width="1"/><text x="${L-10}" y="${yy+4}" text-anchor="end" font-size="11" fill="#64748b">${medicalReportEscape(Number(val).toLocaleString('id-ID',{maximumFractionDigits:indicator==='bbj'?0:2}))}</text>`;}
+            const firstWeek=Math.ceil(xMin/2)*2;let xticks='';for(let wk=firstWeek;wk<=xMax;wk+=Math.max(2,Math.ceil((xMax-xMin)/8/2)*2)){const xx=x(wk*7);xticks+=`<line x1="${xx}" y1="${T+plotH}" x2="${xx}" y2="${T+plotH+5}" stroke="#94a3b8"/><text x="${xx}" y="${H-24}" text-anchor="middle" font-size="11" fill="#64748b">${wk} mgg</text>`;}
+            const dots=points.map(p=>{const px=x(p.day),py=y(p.value);return `<circle cx="${px}" cy="${py}" r="5.5" fill="#2563eb" stroke="#fff" stroke-width="2"><title>${medicalReportEscape(medicalReportDateLabel(p.record.date))} · ${medicalReportEscape(formatGestationDays(p.day))} · ${medicalReportEscape(String(p.record[indicator]||p.value))}</title></circle>`;}).join('');
+            const source=indicator==='crl'?'INTERGROWTH-21st · P3–P97':'WHO Fetal Growth Charts 2017 · P2,5–P97,5';
+            return `<div class="chart-card"><div class="chart-heading"><strong>${medicalReportEscape(config.label)}</strong><span>${source}</span></div><svg class="growth-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${medicalReportEscape(config.label)} dengan rentang referensi"><rect x="${L}" y="${T}" width="${plotW}" height="${plotH}" fill="#fff"/>${grid}${band}<line x1="${L}" y1="${T+plotH}" x2="${W-R}" y2="${T+plotH}" stroke="#94a3b8"/>${xticks}${dots}<text x="${L+plotW/2}" y="${H-5}" text-anchor="middle" font-size="11" fill="#475569">Usia kehamilan</text><text x="16" y="${T+plotH/2}" transform="rotate(-90 16 ${T+plotH/2})" text-anchor="middle" font-size="11" fill="#475569">${medicalReportEscape(config.unit)}</text></svg><div class="chart-legend"><span><i class="legend-actual"></i> Hasil pemeriksaan</span><span><i class="legend-median"></i> Median P50</span><span><i class="legend-range"></i> Rentang referensi</span></div><p class="source-note">${source}. Grafik merupakan perbandingan referensi statistik dan bukan alat diagnosis. Titik di luar cakupan sumber tetap ditampilkan jika ada.</p></div>`;
+        }
+
+        function refreshMedicalReportPhotoSelection() {
+            if (document.getElementById('medical-report-include-photos')?.checked) renderMedicalReportPhotoSelection();
+        }
+
+        function renderMedicalReportPhotoSelection() {
+            const panel=document.getElementById('medical-report-photo-selection');
+            if(!panel)return;
+            let records=getMedicalReportRecords();
+            if (document.getElementById('medical-report-period')?.value === 'custom') {
+                const start=document.getElementById('medical-report-date-start')?.value || '';
+                const end=document.getElementById('medical-report-date-end')?.value || '';
+                if(start && end && start <= end) records=records.filter(r=>r.date && r.date>=start && r.date<=end);
+            }
+            const entries=[];
+            records.forEach(record=>{
+                const images=Array.isArray(record.images)?record.images:(record.imageUrl?[record.imageUrl]:[]);
+                images.forEach((url,index)=>{if(String(url||'').trim())entries.push({record,index,url});});
+            });
+            if(!entries.length){panel.innerHTML='<p class="text-xs text-slate-500">Belum ada foto USG pada catatan pemeriksaan.</p>';panel.classList.remove('hidden');return;}
+            panel.innerHTML=`<div class="flex items-center justify-between gap-2 mb-1"><span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Pilih foto yang disertakan</span><button type="button" onclick="document.querySelectorAll('[data-med-report-photo]').forEach(x=>x.checked=true)" class="text-[11px] text-emerald-700 font-semibold">Pilih semua</button></div>`+entries.map((entry,i)=>`<label class="flex items-center gap-2 py-2 border-b last:border-0 border-slate-200 dark:border-slate-700 text-xs"><input type="checkbox" data-med-report-photo data-record-id="${medicalReportEscape(String(entry.record.id))}" data-photo-index="${entry.index}" checked class="w-4 h-4 accent-emerald-600"><span class="min-w-0 flex-1"><strong>${medicalReportEscape(medicalReportDateLabel(entry.record.date))}</strong><span class="block text-[10px] text-slate-500 truncate">${medicalReportEscape(entry.record.title||'Foto USG')} · Foto ${entry.index+1}</span></span></label>`).join('');
+            panel.classList.remove('hidden');
+        }
+
+        function toggleMedicalReportPhotoSelection() {
+            const enabled=!!document.getElementById('medical-report-include-photos')?.checked;
+            const panel=document.getElementById('medical-report-photo-selection');
+            if(!panel)return;
+            if(enabled)renderMedicalReportPhotoSelection();else panel.classList.add('hidden');
+        }
+
+        function buildMedicalReportHtml(records, options, reportDate) {
+            const isFull=options.type==='full';
+            const title=isFull?'Riwayat Medis Lengkap':'Ringkasan Medis Kehamilan';
+            const hpht=appState.hpht||'';const hpl=appState.hpl||'';
+            const currentDays=hpht?calculateMedicalGestationDays(reportDate):null;
+            const reportRange=options.period==='custom'?`${medicalReportDateLabel(options.start)} – ${medicalReportDateLabel(options.end)}`:'Seluruh riwayat pemeriksaan';
+            const esc=medicalReportEscape;
+            const rows=records.map((r,i)=>{
+                const gestation=medicalReportGestationLabel(r);
+                const measurements=[['BBJ / EFW',r.bbj],['CRL',r.crl],['FL',r.fl]].filter(x=>String(x[1]||'').trim());
+                const measurementsHtml=measurements.length?`<div class="measurement-row">${measurements.map(m=>`<span><b>${m[0]}</b> ${esc(m[1])}</span>`).join('')}</div>`:'<span class="muted">Tidak ada pengukuran janin yang dicatat pada kunjungan ini.</span>';
+                const notes=options.includeNotes&&r.notes?`<div class="record-notes"><strong>Catatan:</strong><br>${esc(r.notes).replace(/\n/g,'<br>')}</div>`:'';
+                return `<article class="record-entry"><div class="record-top"><div><div class="record-date">${medicalReportDateLabel(r.date)}</div><h3>${esc(r.title||'Pemeriksaan')}</h3></div><div class="record-ga">${gestation}</div></div><p class="record-doctor">${esc(r.doctor||'Dokter / fasilitas belum dicatat')}</p>${measurementsHtml}${notes}</article>`;
+            }).join('');
+            const summaryTable=`<div class="table-wrap"><table class="summary-table"><thead><tr><th>Tanggal</th><th>Usia kehamilan</th><th>Kunjungan / dokter</th><th>Hasil pengukuran</th></tr></thead><tbody>${records.map(r=>{const measurements=[['BBJ',r.bbj],['CRL',r.crl],['FL',r.fl]].filter(x=>String(x[1]||'').trim()).map(x=>`<span><b>${x[0]}</b> ${esc(x[1])}</span>`).join('<br>')||'<span class="muted">Tidak dicatat</span>';return `<tr><td>${medicalReportDateLabel(r.date)}</td><td>${medicalReportGestationLabel(r)}</td><td><strong>${esc(r.title||'Pemeriksaan')}</strong><br><span class="muted">${esc(r.doctor||'Dokter / fasilitas belum dicatat')}</span></td><td>${measurements}</td></tr>`;}).join('')}</tbody></table></div>`;
+            const summaryNotes=options.includeNotes?records.filter(r=>String(r.notes||'').trim()).map(r=>`<article class="summary-note"><strong>${medicalReportDateLabel(r.date)} · ${esc(r.title||'Pemeriksaan')}</strong><p>${esc(r.notes).replace(/\n/g,'<br>')}</p></article>`).join(''):' ';
+            const recordSectionHtml=isFull?(records.length?rows:'<p class="muted">Tidak ada pemeriksaan pada periode yang dipilih.</p>'):(records.length?summaryTable:'<p class="muted">Tidak ada pemeriksaan pada periode yang dipilih.</p>')+(summaryNotes&&summaryNotes.trim()?`<div class="summary-notes"><h3>Catatan Pemeriksaan</h3>${summaryNotes}</div>`:'');
+            const indicators=['bbj','crl','fl'];
+            const charts=options.includeCharts?indicators.map(k=>medicalReportBuildChartSvg(k,records)).filter(Boolean).join(''):'<p class="muted">Grafik tidak disertakan pada dokumen ini.</p>';
+            const photoSet=options.photos;
+            const photoEntries=photoSet.map((p,i)=>{
+                const raw=String(p.url||'');const src=getMedicalReportPhotoUrl(raw);const idMatch=raw.match(/\/d\/([a-zA-Z0-9_-]+)/)||raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);const driveId=idMatch?idMatch[1]:'';
+                const sourceLink=driveId?`https://drive.google.com/file/d/${encodeURIComponent(driveId)}/view?usp=sharing`:(/^https?:\/\//i.test(raw)?raw:'');
+                if(!src)return '';
+                const ga=medicalReportGestationLabel(p.record);
+                return `<figure class="photo-entry"><img src="${esc(src)}" alt="Foto USG ${esc(p.record.title||'Pemeriksaan')}" data-report-photo data-drive-id="${esc(driveId)}" data-source-link="${esc(sourceLink)}"><figcaption><strong>${medicalReportDateLabel(p.record.date)}</strong><br>${esc(p.record.title||'Pemeriksaan')} · ${ga}<br><a href="${esc(sourceLink||'#')}" target="_blank" rel="noopener">Buka sumber foto</a></figcaption></figure>`;
+            }).filter(Boolean);
+            const photoMarkup=photoEntries.length?Array.from({length:Math.ceil(photoEntries.length/2)},(_,page)=>`<div class="photo-page${page?' page-break':''}"><div class="photo-grid">${photoEntries.slice(page*2,page*2+2).join('')}</div></div>`).join(''):'<p class="muted">Tidak ada foto USG yang dapat disertakan dari tautan terpilih.</p>';
+            const summaryStats=`<div class="summary-grid"><div><span>Jumlah pemeriksaan</span><strong>${records.length}</strong></div><div><span>HPHT</span><strong>${hpht?medicalReportDateLabel(hpht):'Tidak dicatat'}</strong></div><div><span>HPL</span><strong>${hpl?medicalReportDateLabel(hpl):'Tidak dicatat'}</strong></div><div><span>Usia saat laporan</span><strong>${currentDays!==null?esc(formatGestationDays(currentDays)):'Tidak tersedia'}</strong></div></div>`;
+            const compact=isFull?'':`<div class="section-intro">Dokumen ringkas untuk membantu tenaga kesehatan dan keluarga meninjau informasi kehamilan serta hasil pemeriksaan yang telah dicatat.</div>`;
+            const sourceNotes=`<p class="disclaimer">Dokumen ini merupakan kompilasi informasi yang dicatat keluarga melalui aplikasi Keluarga Pohon Teduh, bukan rekam medis resmi yang diterbitkan fasilitas kesehatan. Usia kehamilan tiap kunjungan mengikuti sumber yang tercatat (perhitungan HPHT atau catatan dokter). Grafik persentil merupakan referensi statistik, bukan diagnosis. Interpretasi hasil tetap memerlukan penilaian dokter/bidan.</p>`;
+            return `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — Keluarga Pohon Teduh — ${reportDate}</title><style>
+                *{box-sizing:border-box}body{margin:0;background:#e9eef2;color:#1e293b;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5}.toolbar{position:sticky;top:0;z-index:10;background:#102a43;color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}.toolbar button{border:0;border-radius:9px;padding:10px 15px;background:#0d9488;color:#fff;font-weight:700;cursor:pointer}.toolbar .secondary{background:#fff;color:#102a43}.toolbar-note{font-size:11px;color:#dbeafe}.report{width:210mm;min-height:297mm;margin:18px auto;background:#fff;padding:17mm 16mm 18mm;box-shadow:0 5px 28px #0f172a22;position:relative}.brandline{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #0f766e;padding-bottom:13px;margin-bottom:20px}.brand{font-size:11px;font-weight:800;letter-spacing:1.3px;color:#0f766e;text-transform:uppercase}.doctype{font-size:9px;color:#64748b;text-align:right;letter-spacing:.7px}.hero h1{font-size:25px;line-height:1.2;margin:0;color:#102a43}.hero p{margin:6px 0 0;color:#64748b;font-size:11px}.report-date{margin-top:12px;color:#64748b;font-size:10px}.section{margin-top:23px;break-inside:auto}.section h2{margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #cbd5e1;color:#0f766e;font-size:15px}.section-intro{color:#64748b;margin:10px 0 16px}.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}.summary-grid>div{border:1px solid #dbe4ea;border-radius:9px;padding:10px;background:#f8fafc}.summary-grid span{display:block;color:#64748b;font-size:10px}.summary-grid strong{display:block;margin-top:3px;font-size:12px;color:#102a43}.record-entry{border:1px solid #dbe4ea;border-radius:10px;padding:12px;margin:10px 0;break-inside:avoid}.record-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.record-date{font-size:10px;color:#0f766e;font-weight:700}.record-entry h3{font-size:13px;margin:3px 0;color:#102a43}.record-ga{font-weight:700;color:#0f766e;text-align:right;white-space:nowrap;font-size:11px}.record-doctor{margin:4px 0 8px;color:#64748b;font-size:10px}.measurement-row{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.measurement-row span{padding:5px 8px;background:#f1f5f9;border-radius:6px;font-size:10px}.measurement-row b{color:#0f766e}.record-notes{font-size:10px;background:#f8fafc;border-left:3px solid #94a3b8;padding:8px 10px;margin-top:8px;white-space:normal}.table-wrap{overflow:visible}.summary-table{width:100%;border-collapse:collapse;font-size:9px}.summary-table th{background:#eff6f6;color:#0f766e;text-align:left;padding:7px 6px;border-bottom:1px solid #cbd5e1}.summary-table td{vertical-align:top;padding:7px 6px;border-bottom:1px solid #e2e8f0}.summary-table td:first-child{white-space:nowrap}.summary-table b{color:#0f766e}.summary-notes{margin-top:16px}.summary-notes h3{font-size:11px;color:#0f766e;margin-bottom:7px}.summary-note{padding:7px 9px;border-left:2px solid #94a3b8;background:#f8fafc;margin:6px 0;break-inside:avoid}.summary-note strong{font-size:9px;color:#334155}.summary-note p{font-size:9px;margin:3px 0 0;white-space:normal}.muted{color:#94a3b8;font-style:italic}.small{font-size:9px}.chart-card{border:1px solid #dbe4ea;border-radius:10px;padding:12px;margin:12px 0;break-inside:avoid}.chart-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:5px}.chart-heading strong{font-size:12px;color:#102a43}.chart-heading span{font-size:9px;color:#0f766e;font-weight:700}.growth-svg{width:100%;height:auto;display:block}.chart-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:9px;color:#64748b;margin-top:5px}.legend-actual,.legend-median,.legend-range{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2563eb;margin-right:4px}.legend-median{width:16px;height:2px;border-radius:0;background:#0f766e;vertical-align:middle}.legend-range{border-radius:2px;background:#0f9b8e55}.source-note{font-size:9px;color:#64748b;margin:7px 0 0}.photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.photo-entry{margin:0;border:1px solid #dbe4ea;border-radius:9px;padding:8px;break-inside:avoid}.photo-entry img{width:100%;height:230px;object-fit:contain;background:#f8fafc;display:block}.photo-entry figcaption{font-size:9px;color:#475569;margin-top:7px;overflow-wrap:anywhere}.photo-entry a{color:#0f766e}.disclaimer{margin-top:22px;padding:10px 12px;background:#f1f5f9;border-radius:8px;color:#475569;font-size:9px}.report-footer{position:absolute;bottom:9mm;left:16mm;right:16mm;border-top:1px solid #e2e8f0;padding-top:6px;display:flex;justify-content:space-between;color:#94a3b8;font-size:8px}.report-footer span:last-child::after{content:' · Halaman ' counter(page)}.photo-alert{font-size:11px;color:#fde68a;flex:1}.photo-alert.ok{color:#bbf7d0}.page-break{break-before:page;page-break-before:always}.photo-section{break-before:page;page-break-before:always}.photo-page{break-after:page;page-break-after:always}.photo-page:last-child{break-after:auto;page-break-after:auto}@page{size:A4 portrait;margin:0} @media print{body{background:#fff}.toolbar{display:none}.report{margin:0;width:210mm;min-height:297mm;box-shadow:none;padding:16mm 15mm 22mm;page-break-after:always}.report:last-of-type{page-break-after:auto}.report-footer{position:fixed;bottom:9mm;left:15mm;right:15mm}.section h2{break-after:avoid}}@media screen and (max-width:850px){.report{width:100%;min-height:0;margin:0;padding:22px 18px 60px}.report-footer{position:static;margin-top:24px}.toolbar{align-items:flex-start;flex-wrap:wrap}.toolbar-note{width:100%}.photo-entry img{height:180px}}@media screen and (max-width:540px){.photo-grid{grid-template-columns:1fr}.record-top{display:block}.record-ga{text-align:left;margin-top:5px}}
+                </style></head><body><div class="toolbar"><div><strong>Pratinjau Dokumen</strong><div class="toolbar-note">Periksa isi terlebih dahulu. Pada dialog cetak, pilih “Save as PDF / Simpan sebagai PDF”.</div></div><div class="photo-alert" id="medical-report-photo-status">Memeriksa foto…</div><div class="flex"><button type="button" class="secondary" onclick="window.close()">Tutup</button><button type="button" onclick="medicalReportPrint()"><i>▣</i> Cetak / Simpan PDF</button></div></div>
+                <main class="report"><div class="brandline"><div><div class="brand">Keluarga Pohon Teduh</div><div class="doctype">DOKUMEN KELUARGA · MEDICAL REPORT</div></div><div class="doctype">PREGNANCY<br>MEDICAL SUMMARY & HISTORY</div></div><header class="hero"><h1>${title}</h1><p>Ringkasan perjalanan pemeriksaan kehamilan</p><div class="report-date">Periode: ${esc(reportRange)} · Dibuat: ${medicalReportDateLabel(reportDate)}</div></header>
+                <section class="section"><h2>1. Informasi Kehamilan</h2>${compact}${summaryStats}<p class="source-note">Usia pada tanggal laporan dihitung dari HPHT yang tersimpan. Usia kehamilan per kunjungan menggunakan data usia yang tercatat pada masing-masing pemeriksaan.</p></section>
+                <section class="section"><h2>2. ${isFull?'Riwayat Pemeriksaan Lengkap':'Ringkasan Pemeriksaan'}</h2>${recordSectionHtml}</section>
+                ${options.includeCharts?`<section class="section page-break"><h2>3. Kurva Pertumbuhan Janin</h2><p class="section-intro">Titik biru menunjukkan hasil pemeriksaan yang dicatat. Pita menunjukkan rentang referensi statistik dan garis tengah menunjukkan P50. Parameter hanya dibandingkan pada rentang usia yang dicakup oleh sumber.</p>${charts||'<p class="muted">Belum ada data pengukuran yang dapat digambarkan.</p>'}<p class="source-note">Sumber: WHO Fetal Growth Charts 2017 (BBJ/EFW dan FL); INTERGROWTH-21st (CRL). Angka referensi ditampilkan sebagaimana tertanam pada aplikasi.</p></section>`:''}
+                ${options.includePhotos?`<section class="section photo-section"><h2>${options.includeCharts?'4.':'3.'} Dokumentasi USG</h2><p class="section-intro">Foto berikut dipilih dari tautan yang tersimpan pada catatan pemeriksaan. Tautan sumber tetap disertakan sebagai alternatif akses.</p>${photoSet.length?`<div class="photo-grid">${photoMarkup}</div>`:'<p class="muted">Tidak ada foto yang dipilih.</p>'}</section>`:''}
+                <section class="section"><h2>${options.includeCharts?(options.includePhotos?'5.':'4.'):(options.includePhotos?'4.':'3.')} Keterangan Dokumen</h2>${sourceNotes}</section><div class="report-footer"><span>Keluarga Pohon Teduh · Dokumen pribadi keluarga</span><span>Dibuat ${medicalReportDateLabel(reportDate)}</span></div></main>
+                <script>function medicalReportPhotoError(img){img.dataset.failed='1';img.style.display='none';var box=document.createElement('div');box.style.cssText='padding:34px 12px;text-align:center;background:#fff1f2;color:#9f1239;font-size:11px;min-height:120px';var link=document.createElement('a');link.style.color='#0f766e';link.target='_blank';link.rel='noopener';link.href=img.dataset.sourceLink||'#';link.textContent='Buka foto dari Google Drive';box.append('Foto tidak berhasil dimuat. ',link);img.parentNode.insertBefore(box,img);medicalReportUpdatePhotoStatus();}function medicalReportTryFallback(img){if(img.dataset.fallbackAttempted!=='1'&&img.dataset.driveId){img.dataset.fallbackAttempted='1';img.src='https://drive.google.com/uc?export=view&id='+encodeURIComponent(img.dataset.driveId);return;}medicalReportPhotoError(img);}function medicalReportUpdatePhotoStatus(){var imgs=[...document.querySelectorAll('[data-report-photo]')];var done=imgs.filter(i=>i.complete).length;var fail=imgs.filter(i=>i.dataset.failed==='1').length;var ok=done-fail;var el=document.getElementById('medical-report-photo-status');if(el){el.textContent=done<imgs.length?'Memuat foto '+done+'/'+imgs.length+'…':(fail?ok+' foto termuat · '+fail+' foto gagal':'Foto termuat: '+ok+'/'+imgs.length);el.className='photo-alert '+(fail?'':'ok');}}function medicalReportPrint(){var imgs=[...document.querySelectorAll('[data-report-photo]')];var pending=imgs.some(i=>!i.complete);var failed=document.querySelectorAll('[data-report-photo][data-failed="1"]').length;if(pending){alert('Tunggu hingga seluruh foto selesai diperiksa sebelum mencetak.');return;}if(failed&&!confirm(failed+' foto gagal dimuat dan akan diganti dengan keterangan serta tautan sumber. Tetap lanjutkan cetak?'))return;window.print();}window.addEventListener('load',function(){document.querySelectorAll('[data-report-photo]').forEach(function(img){img.addEventListener('load',medicalReportUpdatePhotoStatus);img.addEventListener('error',function(){medicalReportTryFallback(img);});if(img.complete&&img.naturalWidth===0)medicalReportTryFallback(img);});medicalReportUpdatePhotoStatus();});<\/script></body></html>`;
+        }
+
+        function previewMedicalReport() {
+            const period=document.getElementById('medical-report-period')?.value||'all';
+            const start=document.getElementById('medical-report-date-start')?.value||'';
+            const end=document.getElementById('medical-report-date-end')?.value||'';
+            if(period==='custom'&&(!start||!end||start>end))return alert('Periksa kembali rentang tanggal laporan.');
+            let records=getMedicalReportRecords();
+            if(period==='custom')records=records.filter(r=>r.date&&r.date>=start&&r.date<=end);
+            if(!records.length)return alert('Belum ada catatan medis pada periode yang dipilih.');
+            const includePhotos=!!document.getElementById('medical-report-include-photos')?.checked;
+            const selectedPhotoKeys=new Set(Array.from(document.querySelectorAll('[data-med-report-photo]:checked')).map(el=>`${el.dataset.recordId}::${el.dataset.photoIndex}`));
+            const photos=[];
+            if(includePhotos)records.forEach(record=>{const images=Array.isArray(record.images)?record.images:(record.imageUrl?[record.imageUrl]:[]);images.forEach((url,index)=>{if(selectedPhotoKeys.has(`${String(record.id)}::${index}`))photos.push({record,index,url});});});
+            const options={type:document.getElementById('medical-report-type')?.value||'summary',period,start,end,includeCharts:!!document.getElementById('medical-report-include-charts')?.checked,includeNotes:!!document.getElementById('medical-report-include-notes')?.checked,includePhotos:includePhotos,photos};
+            const reportDate=getLocalDateKey();
+            const reportHtml=buildMedicalReportHtml(records,options,reportDate);
+            const win=window.open('about:blank','_blank');
+            if(!win)return alert('Pratinjau diblokir oleh browser. Izinkan pop-up untuk aplikasi ini, lalu coba lagi.');
+            try{win.document.open();win.document.write(reportHtml);win.document.close();closeMedicalReportModal();}catch(error){win.close();console.error('Medical report preview failed:',error);alert('Dokumen tidak dapat dibuat. Coba muat ulang aplikasi dan ulangi.');}
         }
 
         // WAKE WINDOW TIMER
